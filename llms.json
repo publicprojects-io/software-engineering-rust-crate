@@ -2,7 +2,7 @@
   "name": "software-engineering",
   "description": "Rust implementations of software-engineering delivery, quality, and reliability metrics models, structs, calculations, and examples — one module per topic, based on the book Software Engineering Metrics.",
   "repository": "https://github.com/publicprojects-io/software-engineering-rust-crate/",
-  "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only",
+  "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-NC-SA-4.0",
   "language": "Rust",
   "edition": "2024",
   "dependencies": [
