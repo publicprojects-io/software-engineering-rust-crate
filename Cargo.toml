@@ -2,7 +2,7 @@
 name = "software-engineering"
 version = "1.1.2"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Software engineering metrics models, structs, calculations, and examples."
 readme = "README.md"

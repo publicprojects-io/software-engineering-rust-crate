@@ -33,7 +33,7 @@ cargo clippy --all-targets        # deny(clippy::pedantic) and deny(missing_docs
 cargo doc --no-deps
 make ci                           # = bin/ci: fmt --check, bin/check-structure, bin/check-specs, cargo check, clippy -D warnings, tests, doctests, doc (-D warnings)
 make test-coverage                # cargo-llvm-cov; a 100% gate
-make ci-minimum-supported-rust-version   # MSRV 1.98
+make ci-minimum-supported-rust-version   # MSRV 1.99
 make test-benchmarks              # criterion; just has equivalent recipes (just ci, coverage, msrv)
 ```
 

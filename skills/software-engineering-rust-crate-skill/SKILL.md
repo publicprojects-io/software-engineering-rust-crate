@@ -5,7 +5,7 @@ description: Use the `software-engineering` Rust crate (29 std-only modules of p
 
 # software-engineering-rust-crate-skill: using the `software-engineering` crate
 
-`software-engineering` (crates.io, 1.1.x, edition 2024, MSRV 1.98) turns the
+`software-engineering` (crates.io, 1.1.x, edition 2024, MSRV 1.99) turns the
 chapters of the book *Software Engineering Metrics* into tested, documented
 functions. One module per topic, 29 in all; modules do not depend on each
 other, do no I/O, and have no notion of time: the caller passes durations,
