@@ -68,7 +68,7 @@
 //!
 //! - Chapter 4.4, Static analysis and code smell metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-04-static-analysis-and-code-smell-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-04-static-analysis-and-code-smell-metrics.md
 
 /// Severity classification for a static-analysis finding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

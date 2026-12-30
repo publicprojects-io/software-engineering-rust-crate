@@ -1,43 +1,59 @@
 {
   "name": "software-engineering",
+  "version": "1.1.2",
   "description": "Rust implementations of software-engineering delivery, quality, and reliability metrics models, structs, calculations, and examples — one module per topic, based on the book Software Engineering Metrics.",
   "repository": "https://github.com/publicprojects-io/software-engineering-rust-crate/",
   "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-NC-SA-4.0",
   "language": "Rust",
   "edition": "2024",
+  "rust_version": "1.99",
+  "book_revision": "f422155d234adf15cf233b42185dada9a1c186cd",
   "dependencies": [
     {
       "name": "rusty-money",
       "version": "0.5",
-      "purpose": "Not used by any function signature in this crate. A few modules' docs (technical_debt, return_on_investment, unit_economics) show how to call rusty_money::Money's own add/sub/mul/div directly alongside this crate's plain-f64 functions."
+      "purpose": "Re-exported at the crate root as software_engineering::rusty_money so single-dependency consumers can build currency-checked Money values alongside plain-f64 formulas. No function signature in this crate takes or returns a rusty_money type."
+    }
+  ],
+  "re_exports": [
+    {
+      "name": "rusty_money",
+      "source": "src/lib.rs",
+      "summary": "Re-export of [`rusty_money`], so callers can build the `Money` values shown in the financial modules' examples with the exact version this crate's docs and doctests use."
     }
   ],
   "documentation": {
     "readme": "README.md",
     "agents": "AGENTS.md",
+    "api_index": "API.md",
     "spec_index": "spec/README.md"
   },
   "modules": [
     {
       "name": "activity_metrics",
       "title": "Activity Metrics and Their Limits",
-      "description": "**Activity**, the A in SPACE (chapter 3.1), counts the volume of engineering work observable from system telemetry: commits, pull requests opened, lines of code changed. It is the easiest SPACE dimension to measure, because every one of these events is already logged automatically — and that ease of measurement is exactly what makes this dimension the most dangerous one to over-weight.",
+      "description": "**Activity**, the A in SPACE (chapter 3.1), counts the volume of engineering work observable from system telemetry: commits, pull requests opened, lines of code changed. It is the easiest SPACE dimension to measure, because every one of these events is already logged automatically — and that ease of measurement is exactly what makes this dimension the most dangerous one to over-weight. Activity measures motion, not value: a commit count does not distinguish between a commit that solved a hard problem elegantly and a commit that split one meaningful change into five to look more productive.",
       "chapter": "3.4",
       "chapter_title": "Activity metrics and their limits",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-04-activity-metrics-and-their-limits.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-04-activity-metrics-and-their-limits.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-04-activity-metrics-and-their-limits.md"
+      ],
       "spec": "spec/activity_metrics.md",
       "source": "src/activity_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
       "functions": [
         {
           "name": "is_commit_substitution_gaming_signal",
-          "signature": "pub fn is_commit_substitution_gaming_signal( commit_count_before: f64, commit_count_after: f64, average_commit_size_before: f64, average_commit_size_after: f64, ) -> bool",
-          "summary": "Whether a change in commit count and average commit size matches the"
+          "signature": "pub fn is_commit_substitution_gaming_signal(commit_count_before: f64, commit_count_after: f64, average_commit_size_before: f64, average_commit_size_after: f64) -> bool",
+          "summary": "Whether a change in commit count and average commit size matches the chapter's named substitution-gaming pattern: splitting genuinely meaningful work into many small, trivial commits to inflate a count.",
+          "returns": "`true` if the count rose while the average size shrank."
         },
         {
           "name": "commits_per_engineer_per_week",
           "signature": "pub fn commits_per_engineer_per_week(commits: f64, engineers: f64, weeks: f64) -> Option<f64>",
-          "summary": "Commits per engineer per week — a simple activity rate, provided only"
+          "summary": "Commits per engineer per week — a simple activity rate, provided only as a contextual signal to read alongside the other SPACE dimensions, never as a standalone productivity proxy or an individual ranking.",
+          "returns": "The commit rate per engineer per week, or `None` if `engineers` or `weeks` is zero."
         }
       ]
     },
@@ -47,7 +63,10 @@
       "description": "AI coding assistance can feel dramatically faster at the point of initial code generation while showing no net cycle-time improvement once the full pipeline, including review and correction, is measured — code that is faster to produce but slower to review, or that requires more rework, can offset or reverse the apparent gain. A genuine productivity gain shows faster cycle time *with* stable or improved quality; a false gain shows faster cycle time *with* degrading quality, exactly the trade this book warns against throughout, discovered here through the same paired-metric discipline applied elsewhere to DORA and to flow metrics.",
       "chapter": "7.2",
       "chapter_title": "Measuring AI-assisted software development",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/07-02-measuring-ai-assisted-software-development.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/07-02-measuring-ai-assisted-software-development.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/07-02-measuring-ai-assisted-software-development.md"
+      ],
       "spec": "spec/ai_assisted_development.md",
       "source": "src/ai_assisted_development.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -55,22 +74,27 @@
         {
           "name": "net_cycle_time_change_percent",
           "signature": "pub fn net_cycle_time_change_percent(cycle_time_before_hours: f64, cycle_time_after_hours: f64) -> Option<f64>",
-          "summary": "Net cycle-time change: the percentage change in full cycle time"
+          "summary": "Net cycle-time change: the percentage change in full cycle time (generation plus review plus correction), positive meaning faster.",
+          "returns": "The percentage change (positive is faster, negative is slower), or `None` if `cycle_time_before_hours` is zero."
         },
         {
           "name": "is_genuine_productivity_gain",
-          "signature": "pub fn is_genuine_productivity_gain( cycle_time_before_hours: f64, cycle_time_after_hours: f64, defect_rate_before_percent: f64, defect_rate_after_percent: f64, ) -> bool",
-          "summary": "Whether an observed cycle-time speedup is a genuine productivity gain"
+          "signature": "pub fn is_genuine_productivity_gain(cycle_time_before_hours: f64, cycle_time_after_hours: f64, defect_rate_before_percent: f64, defect_rate_after_percent: f64) -> bool",
+          "summary": "Whether an observed cycle-time speedup is a genuine productivity gain rather than a false one.",
+          "returns": "`true` only if cycle time improved and the defect rate did not worsen."
         }
       ]
     },
     {
       "name": "code_churn",
       "title": "Code Churn and Hotspot Analysis",
-      "description": "**Code churn** measures how frequently a file or module changes over time — lines added, modified, and deleted across successive commits. On its own, churn is a fairly weak signal: some files change often because they are under active, healthy development, and some rarely change because they are stable, not neglected.",
+      "description": "**Code churn** measures how frequently a file or module changes over time — lines added, modified, and deleted across successive commits. On its own, churn is a fairly weak signal: some files change often because they are under active, healthy development, and some rarely change because they are stable, not neglected. The diagnostic power comes from combining churn with complexity: a file that is both frequently changed and highly complex — a **hotspot** — is disproportionately likely to be a source of defects and a drag on team velocity.",
       "chapter": "4.3",
       "chapter_title": "Code churn and hotspot analysis",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-03-code-churn-and-hotspot-analysis.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-03-code-churn-and-hotspot-analysis.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-03-code-churn-and-hotspot-analysis.md"
+      ],
       "spec": "spec/code_churn.md",
       "source": "src/code_churn.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -78,22 +102,27 @@
         {
           "name": "code_churn",
           "signature": "pub fn code_churn(lines_added: f64, lines_modified: f64, lines_deleted: f64) -> f64",
-          "summary": "Code churn: lines added + lines modified + lines deleted over a window."
+          "summary": "Code churn: lines added + lines modified + lines deleted over a window.",
+          "returns": "The total churn (sum of added, modified, and deleted lines)."
         },
         {
           "name": "hotspot_score",
           "signature": "pub fn hotspot_score(churn: f64, complexity: f64) -> f64",
-          "summary": "Hotspot score: churn × complexity, the combined ranking signal."
+          "summary": "Hotspot score: churn × complexity, the combined ranking signal.",
+          "returns": "The hotspot score (higher indicates a stronger hotspot candidate)."
         }
       ]
     },
     {
       "name": "code_complexity",
       "title": "Code Complexity Metrics",
-      "description": "**Cyclomatic complexity**, introduced by Thomas J. `McCabe` in 1976, counts the number of independent paths through a piece of code's control flow: each `if`, loop, and branch adds to the count.",
+      "description": "**Cyclomatic complexity**, introduced by Thomas J. `McCabe` in 1976, counts the number of independent paths through a piece of code's control flow: each `if`, loop, and branch adds to the count. Code with more independent paths through it is harder to fully test, harder to reason about, and, in decades of empirical research, measurably more likely to contain defects.",
       "chapter": "4.1",
       "chapter_title": "Code complexity metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-01-code-complexity-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-01-code-complexity-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-01-code-complexity-metrics.md"
+      ],
       "spec": "spec/code_complexity.md",
       "source": "src/code_complexity.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -101,7 +130,14 @@
         {
           "name": "cyclomatic_complexity",
           "signature": "pub fn cyclomatic_complexity(edges: i64, nodes: i64) -> i64",
-          "summary": "`McCabe` cyclomatic complexity: independent paths through control flow."
+          "summary": "`McCabe` cyclomatic complexity: independent paths through control flow.",
+          "returns": "The cyclomatic complexity score (an integer; can be negative for a malformed or disconnected graph, which the caller should treat as invalid input)."
+        },
+        {
+          "name": "checked_cyclomatic_complexity",
+          "signature": "pub fn checked_cyclomatic_complexity(edges: i64, nodes: i64) -> Option<i64>",
+          "summary": "Checked `McCabe` cyclomatic complexity: computes `edges - nodes + 2` in widened `i128` arithmetic and returns `None` if the result cannot be represented as an `i64`.",
+          "returns": "`Some(edges - nodes + 2)` when the exact mathematical value fits in `i64`, or `None` if it falls below `i64::MIN` or above `i64::MAX`."
         }
       ]
     },
@@ -111,7 +147,10 @@
       "description": "**Communication and collaboration**, the C in SPACE (chapter 3.1), measures how information actually flows between people and teams: how discoverable documentation is, how evenly knowledge spreads, how well cross-team dependencies get coordinated, and how new team members onboard into shared understanding. This dimension is often the least instrumented of the five, precisely because it is harder to observe than delivery data — and that gap matters, because breakdowns here frequently show up, misattributed, in every other dimension: a rising change failure rate that looks like a testing problem is sometimes actually a communication problem, a team that did not know about a dependency's change until it broke in production.",
       "chapter": "3.5",
       "chapter_title": "Communication and collaboration metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-05-communication-and-collaboration-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-05-communication-and-collaboration-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-05-communication-and-collaboration-metrics.md"
+      ],
       "spec": "spec/communication_metrics.md",
       "source": "src/communication_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -119,35 +158,42 @@
         {
           "name": "cross_team_dependency_resolution_time_days",
           "signature": "pub fn cross_team_dependency_resolution_time_days(raised_at_days: f64, resolved_at_days: f64) -> f64",
-          "summary": "Time from a cross-team dependency being raised to being resolved: a"
+          "summary": "Time from a cross-team dependency being raised to being resolved: a shared-library update, an API change request, a coordinated release, team-to-team rather than within a single team.",
+          "returns": "The resolution time in days."
         },
         {
           "name": "time_to_first_contribution_days",
           "signature": "pub fn time_to_first_contribution_days(joined_at_days: f64, first_contribution_at_days: f64) -> f64",
-          "summary": "Time from a new team member joining to their first meaningful,"
+          "summary": "Time from a new team member joining to their first meaningful, independent contribution — a practical proxy for how well shared understanding flows in an organization.",
+          "returns": "The time to first contribution, in days."
         }
       ]
     },
     {
       "name": "customer_and_business_outcome_metrics",
       "title": "Customer and Business Outcome Metrics",
-      "description": "This module widens the lens beyond feature-level adoption to the full range of customer and business outcomes an organization actually cares about: revenue retained or grown, customer satisfaction and loyalty, cost reduction, and, for public-sector organizations, the citizen outcomes a mission exists to serve. These outcomes are rarely attributable to engineering alone, and pretending otherwise produces a false-precision problem.",
+      "description": "This module widens the lens beyond feature-level adoption to the full range of customer and business outcomes an organization actually cares about: revenue retained or grown, customer satisfaction and loyalty, cost reduction, and, for public-sector organizations, the citizen outcomes a mission exists to serve. These outcomes are rarely attributable to engineering alone, and pretending otherwise produces a false-precision problem. The productive response is not to give up on connecting engineering work to business outcomes, but to be honest about the connection's strength and to use converging evidence rather than false-precision claims of direct causation.",
       "chapter": "5.3",
       "chapter_title": "Customer and business outcome metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/05-03-customer-and-business-outcome-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/05-03-customer-and-business-outcome-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/05-03-customer-and-business-outcome-metrics.md"
+      ],
       "spec": "spec/customer_and_business_outcome_metrics.md",
       "source": "src/customer_and_business_outcome_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
       "functions": [
         {
           "name": "net_revenue_retention_percent",
-          "signature": "pub fn net_revenue_retention_percent( starting_revenue: f64, revenue_at_period_end_from_starting_cohort: f64, ) -> Option<f64>",
-          "summary": "Net revenue retention: the percentage of a starting cohort's revenue"
+          "signature": "pub fn net_revenue_retention_percent(starting_revenue: f64, revenue_at_period_end_from_starting_cohort: f64) -> Option<f64>",
+          "summary": "Net revenue retention: the percentage of a starting cohort's revenue retained after expansions, contractions, and churn — deliberately excluding new-customer revenue, so it isolates how well the organization keeps and grows the value of customers it already has.",
+          "returns": "The net revenue retention percentage, or `None` if `starting_revenue` is zero."
         },
         {
           "name": "is_outcome_claim_honestly_scoped",
           "signature": "pub fn is_outcome_claim_honestly_scoped(contributing_factors_considered: u32) -> bool",
-          "summary": "Whether an engineering-attributed outcome claim is honestly scoped,"
+          "summary": "Whether an engineering-attributed outcome claim is honestly scoped, per the chapter's explicit warning against false-precision causation claims.",
+          "returns": "`true` if at least two contributing factors were considered."
         }
       ]
     },
@@ -156,8 +202,11 @@
       "title": "Cycle Time and Its Components",
       "description": "Cycle time is the internal breakdown of a change's flow time (see [`crate::flow_framework`]) into its constituent engineering stages: coding, pickup (waiting for a reviewer to start), review, test, and deploy. Where flow time gives a single end-to-end number, cycle time tells you where that time actually goes once work reaches engineering — the diagnostic layer underneath the summary number.",
       "chapter": "2.6",
-      "chapter_title": "\"Cycle time and its components",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/02-06-cycle-time-and-its-components.md",
+      "chapter_title": "Cycle time and its components",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-06-cycle-time-and-its-components.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-06-cycle-time-and-its-components.md"
+      ],
       "spec": "spec/cycle_time.md",
       "source": "src/cycle_time.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -165,12 +214,14 @@
         {
           "name": "cycle_time",
           "signature": "pub fn cycle_time(coding: f64, pickup: f64, review: f64, test: f64, deploy: f64) -> f64",
-          "summary": "Cycle time: the sum of a change's five named engineering stages."
+          "summary": "Cycle time: the sum of a change's five named engineering stages.",
+          "returns": "The total cycle time, in whatever unit the stage durations are expressed."
         },
         {
           "name": "stage_percent_of_cycle",
           "signature": "pub fn stage_percent_of_cycle(stage_duration: f64, total_cycle_time: f64) -> Option<f64>",
-          "summary": "A single stage's share of total cycle time, as a percentage."
+          "summary": "A single stage's share of total cycle time, as a percentage.",
+          "returns": "`Some(percentage)` (e.g. `30.0` for 30%), or `None` when `total_cycle_time` is zero."
         }
       ]
     },
@@ -180,7 +231,11 @@
       "description": "Two practical measures from Part 3 of the book: **focus time**, the count and duration of uninterrupted two-hour-plus blocks per week (chapter 3.6's efficiency-and-flow dimension), and **survey response rate**, itself a trust signal for a `DevEx` survey programme, not merely a data-collection statistic (chapter 3.7).",
       "chapter": "3.6",
       "chapter_title": "Efficiency and flow: deep work and interruptions",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-06-efficiency-and-flow.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-06-efficiency-and-flow.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-06-efficiency-and-flow.md",
+        "software-engineering-metrics/locales/en-001/topics/03-07-developer-experience-surveys-and-devex-metrics.md"
+      ],
       "spec": "spec/developer_experience_metrics.md",
       "source": "src/developer_experience_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -188,22 +243,27 @@
         {
           "name": "is_focus_block",
           "signature": "pub fn is_focus_block(duration_hours: f64) -> bool",
-          "summary": "Whether a calendar block qualifies as protected \"focus time\"."
+          "summary": "Whether a calendar block qualifies as protected \"focus time\".",
+          "returns": "`true` iff `duration_hours >= 2.0`."
         },
         {
           "name": "response_rate_percent",
           "signature": "pub fn response_rate_percent(responses_received: f64, invitations_sent: f64) -> Option<f64>",
-          "summary": "Survey response rate as a percentage: responses received / invitations"
+          "summary": "Survey response rate as a percentage: responses received / invitations sent x 100.",
+          "returns": "`Some(percentage)`, or `None` when `invitations_sent` is zero (rate undefined)."
         }
       ]
     },
     {
       "name": "documentation_and_knowledge_metrics",
       "title": "Documentation and Knowledge Metrics",
-      "description": "This module measures whether the knowledge needed to safely maintain a codebase is actually documented and findable, not just whether documentation technically exists somewhere: does a new engineer, or an existing one working on unfamiliar code, have what they need to make a safe change, or does that knowledge live only in the heads of a shrinking number of tenured people. A system maintained for years by the same two engineers can function perfectly well with almost no written documentation, right up until both of those engineers leave within the same year — at which point the knowledge is discovered to have never been captured anywhere durable.",
+      "description": "This module measures whether the knowledge needed to safely maintain a codebase is actually documented and findable, not just whether documentation technically exists somewhere: does a new engineer, or an existing one working on unfamiliar code, have what they need to make a safe change, or does that knowledge live only in the heads of a shrinking number of tenured people. A system maintained for years by the same two engineers can function perfectly well with almost no written documentation, right up until both of those engineers leave within the same year — at which point the knowledge is discovered to have never been captured anywhere durable. That risk has a standard name in the industry: the **bus factor** (or truck factor).",
       "chapter": "4.6",
       "chapter_title": "Documentation and knowledge metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-06-documentation-and-knowledge-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-06-documentation-and-knowledge-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-06-documentation-and-knowledge-metrics.md"
+      ],
       "spec": "spec/documentation_and_knowledge_metrics.md",
       "source": "src/documentation_and_knowledge_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -211,22 +271,27 @@
         {
           "name": "bus_factor",
           "signature": "pub fn bus_factor(knowledge_shares_percent: &[f64], critical_threshold_percent: f64) -> Option<usize>",
-          "summary": "The bus factor: the minimum number of people whose combined knowledge"
+          "summary": "The bus factor: the minimum number of people whose combined knowledge share meets or exceeds `critical_threshold_percent` (commonly `50.0`).",
+          "returns": "The number of people whose combined share reaches the threshold, or `None` if `knowledge_shares_percent` is empty, or if the shares never reach `critical_threshold_percent` even after summing all of them."
         },
         {
           "name": "is_bus_factor_at_risk",
           "signature": "pub fn is_bus_factor_at_risk(bus_factor: usize, minimum_safe_bus_factor: usize) -> bool",
-          "summary": "Whether a bus factor is at or below a defined minimum-safe threshold"
+          "summary": "Whether a bus factor is at or below a defined minimum-safe threshold (e.g. a bus factor of 1 or 2 is commonly considered dangerously low).",
+          "returns": "`true` if the bus factor is at or below the minimum-safe threshold."
         }
       ]
     },
     {
       "name": "dora_metrics",
       "title": "The DORA Metrics Framework",
-      "description": "The **DORA metrics** come from the DevOps Research and Assessment programme, later published as the book *Accelerate*, which surveyed tens of thousands of engineering professionals to find which delivery practices correlate with organizational performance. Four metrics, paired two and two: **deployment frequency** and **lead time for changes** measure speed; **change failure rate** and **failed deployment recovery time** measure stability.",
+      "description": "The **DORA metrics** come from the DevOps Research and Assessment programme, later published as the book *Accelerate*, which surveyed tens of thousands of engineering professionals to find which delivery practices correlate with organizational performance. This module implements the **four-metric DORA model** from Chapter 2.10, paired two and two: **deployment frequency** and **lead time for changes** measure speed; **change failure rate** and **failed deployment recovery time** measure stability. The framework's central finding is that elite performers are fast and stable simultaneously — speed and safety do not trade off against each other the way intuition suggests.",
       "chapter": "2.10",
-      "chapter_title": "The DORA metrics framework",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/02-10-the-dora-metrics-framework.md",
+      "chapter_title": "The DORA metrics framework (four-metric model)",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-10-the-dora-metrics-framework.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-10-the-dora-metrics-framework.md"
+      ],
       "spec": "spec/dora_metrics.md",
       "source": "src/dora_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -234,32 +299,39 @@
         {
           "name": "change_failure_rate_percent",
           "signature": "pub fn change_failure_rate_percent(failed_deployments: f64, total_deployments: f64) -> Option<f64>",
-          "summary": "Change failure rate: the percentage of deployments that caused a failure"
+          "summary": "Change failure rate: the percentage of deployments that caused a failure requiring remediation, a rollback, a hotfix, or an incident.",
+          "returns": "The failure rate as a percentage (0.0–100.0 for sane inputs), or `None` if `total_deployments` is zero."
         },
         {
           "name": "deployment_frequency_per_day",
           "signature": "pub fn deployment_frequency_per_day(deployments: f64, days: f64) -> Option<f64>",
-          "summary": "Deployment frequency: how often a team successfully releases to"
+          "summary": "Deployment frequency: how often a team successfully releases to production.",
+          "returns": "Deployments per day, or `None` if `days` is zero."
         },
         {
           "name": "lead_time_for_changes_hours",
           "signature": "pub fn lead_time_for_changes_hours(first_commit_time_hours: f64, deploy_time_hours: f64) -> f64",
-          "summary": "Lead time for changes: the time from a code change's first commit to its"
+          "summary": "Lead time for changes: the time from a code change's first commit to its successful deployment in production.",
+          "returns": "The elapsed lead time in hours."
         },
         {
           "name": "failed_deployment_recovery_time_hours",
           "signature": "pub fn failed_deployment_recovery_time_hours(detected_time_hours: f64, restored_time_hours: f64) -> f64",
-          "summary": "Failed deployment recovery time (often shortened to MTTR): how long it"
+          "summary": "Failed deployment recovery time (often shortened to MTTR): how long it takes to restore service once a deployment causes a failure.",
+          "returns": "The elapsed recovery time in hours."
         }
       ]
     },
     {
       "name": "error_budget",
       "title": "SLIs, SLOs, and Error Budgets",
-      "description": "A **service level indicator (SLI)** measures something users genuinely experience, such as request success rate or latency. A **service level objective (SLO)** sets a target for that indicator.",
+      "description": "A **service level indicator (SLI)** measures something users genuinely experience, such as request success rate or latency. A **service level objective (SLO)** sets a target for that indicator. The **error budget** is the amount of unreliability the SLO permits — a spendable resource, not something to hoard, that gives both engineering and operations a shared, objective rule for when to ship faster and when to slow down for reliability work.",
       "chapter": "6.1",
       "chapter_title": "SLIs, SLOs, and error budgets",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/06-01-slis-slos-and-error-budgets.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/06-01-slis-slos-and-error-budgets.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/06-01-slis-slos-and-error-budgets.md"
+      ],
       "spec": "spec/error_budget.md",
       "source": "src/error_budget.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -267,63 +339,99 @@
         {
           "name": "error_budget_minutes",
           "signature": "pub fn error_budget_minutes(slo_percent: f64, period_days: f64) -> f64",
-          "summary": "The allowed downtime, in minutes, implied by an availability SLO over a"
+          "summary": "The allowed downtime, in minutes, implied by an availability SLO over a given period.",
+          "returns": "The allowed downtime for the period, in minutes."
         },
         {
           "name": "error_budget_burn_rate",
           "signature": "pub fn error_budget_burn_rate(actual_downtime_minutes: f64, budget_minutes: f64) -> Option<f64>",
-          "summary": "How much of the error budget has been spent."
+          "summary": "Fraction of the full-period error budget that has been spent.",
+          "returns": "The fraction of the full-period error budget spent, or `None` if `budget_minutes` is zero."
         },
         {
           "name": "is_error_budget_exhausted",
           "signature": "pub fn is_error_budget_exhausted(actual_downtime_minutes: f64, budget_minutes: f64) -> Option<bool>",
-          "summary": "Whether the error budget is exhausted: burn rate at or above `1.0`."
+          "summary": "Whether the error budget is exhausted: burn rate at or above `1.0`.",
+          "returns": "`Some(true)` if the budget is exhausted or overspent, `Some(false)` otherwise, or `None` if `budget_minutes` is zero."
         }
       ]
     },
     {
       "name": "escaped_defects",
       "title": "Escaped Defect Rate and Quality Escapes",
-      "description": "An **escaped defect** is one that reaches production rather than being caught before release. The escaped defect rate compares how many defects escaped against how many were found in total (pre- and post-release combined), giving a direct read on how well internal quality practices are catching problems before customers do.",
+      "description": "An **escaped defect** is one that reaches production rather than being caught before release. The escaped defect rate compares how many defects escaped against how many were found in total (pre- and post-release combined), giving a direct read on how well internal quality practices are catching problems before customers do. A raw count understates the picture: weighting by severity, using a consistent, documented scale, stops a spike in minor issues from visually swamping a smaller but far more consequential rise in critical ones.",
       "chapter": "5.1",
       "chapter_title": "Escaped defect rate and quality escapes",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/05-01-escaped-defect-rate-and-quality-escapes.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/05-01-escaped-defect-rate-and-quality-escapes.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/05-01-escaped-defect-rate-and-quality-escapes.md"
+      ],
       "spec": "spec/escaped_defects.md",
       "source": "src/escaped_defects.rs",
       "shows_rusty_money_usage_in_docs": false,
+      "constants": [
+        {
+          "name": "CRITICAL_WEIGHT",
+          "type": "f64",
+          "value": "5.0",
+          "signature": "pub const CRITICAL_WEIGHT: f64 = 5.0;",
+          "summary": "Weight applied to a critical-severity escaped defect in [`severity_weighted_escaped_defect_score`]."
+        },
+        {
+          "name": "MAJOR_WEIGHT",
+          "type": "f64",
+          "value": "3.0",
+          "signature": "pub const MAJOR_WEIGHT: f64 = 3.0;",
+          "summary": "Weight applied to a major-severity escaped defect in [`severity_weighted_escaped_defect_score`]. See [`CRITICAL_WEIGHT`]."
+        },
+        {
+          "name": "MINOR_WEIGHT",
+          "type": "f64",
+          "value": "1.0",
+          "signature": "pub const MINOR_WEIGHT: f64 = 1.0;",
+          "summary": "Weight applied to a minor-severity escaped defect in [`severity_weighted_escaped_defect_score`]. See [`CRITICAL_WEIGHT`]."
+        }
+      ],
       "functions": [
         {
           "name": "escaped_defect_rate_percent",
           "signature": "pub fn escaped_defect_rate_percent(escaped_defects: f64, caught_defects: f64) -> Option<f64>",
-          "summary": "Escaped defect rate: the percentage of all found defects that escaped to"
+          "summary": "Escaped defect rate: the percentage of all found defects that escaped to production rather than being caught first.",
+          "returns": "The escaped defect rate as a percentage, or `None` if both counts are zero."
         },
         {
           "name": "severity_weighted_escaped_defect_score",
           "signature": "pub fn severity_weighted_escaped_defect_score(critical: f64, major: f64, minor: f64) -> f64",
-          "summary": "A severity-weighted escaped-defect score, so a spike in minor issues"
+          "summary": "A severity-weighted escaped-defect score, so a spike in minor issues cannot visually swamp a smaller rise in critical ones.",
+          "returns": "The severity-weighted score."
         }
       ]
     },
     {
       "name": "feature_adoption",
       "title": "Feature Adoption and Usage Metrics",
-      "description": "**Feature adoption** measures whether the people a feature was built for actually use it, at what rate, and whether that use persists over time. Initial adoption and sustained adoption are different signals: a spike from curiosity or forced exposure is not the same as genuine, lasting value delivery.",
+      "description": "**Feature adoption** measures whether the people a feature was built for actually use it, at what rate, and whether that use persists over time. Initial adoption and sustained adoption are different signals: a spike from curiosity or forced exposure is not the same as genuine, lasting value delivery. Track them separately, and measure both against the specific target audience the feature was built for, not your entire user base indiscriminately.",
       "chapter": "5.2",
       "chapter_title": "Feature adoption and usage metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/05-02-feature-adoption-and-usage-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/05-02-feature-adoption-and-usage-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/05-02-feature-adoption-and-usage-metrics.md"
+      ],
       "spec": "spec/feature_adoption.md",
       "source": "src/feature_adoption.rs",
       "shows_rusty_money_usage_in_docs": false,
       "functions": [
         {
           "name": "initial_adoption_percent",
-          "signature": "pub fn initial_adoption_percent( tried_at_least_once: f64, target_audience: f64, ) -> Option<f64>",
-          "summary": "Initial adoption percentage: target audience who tried a feature at"
+          "signature": "pub fn initial_adoption_percent(tried_at_least_once: f64, target_audience: f64) -> Option<f64>",
+          "summary": "Initial adoption percentage: target audience who tried a feature at least once.",
+          "returns": "`Some(percentage)` (e.g. `60.0` for 60%), or `None` when `target_audience` is zero (no audience — adoption undefined)."
         },
         {
           "name": "retained_adoption_percent",
-          "signature": "pub fn retained_adoption_percent( still_using_after_n_weeks: f64, initially_tried: f64, ) -> Option<f64>",
-          "summary": "Retained adoption percentage: initial triers still using the feature"
+          "signature": "pub fn retained_adoption_percent(still_using_after_n_weeks: f64, initially_tried: f64) -> Option<f64>",
+          "summary": "Retained adoption percentage: initial triers still using the feature after a meaningful period (e.g. four or eight weeks).",
+          "returns": "`Some(percentage)` (e.g. `8.0` for 8%), or `None` when `initially_tried` is zero (no initial triers — retention undefined)."
         }
       ]
     },
@@ -333,7 +441,13 @@
       "description": "Mik Kersten's Flow Framework (from *Project to Product*) treats software delivery as a value stream and defines five core measurements: flow velocity, flow distribution, flow time, flow load, and flow efficiency. This module implements the arithmetic behind flow time, flow load, and the Little's law relationship that binds flow load to flow time.",
       "chapter": null,
       "chapter_title": null,
-      "source_chapter_path": "02-01-the-flow-framework.md,",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-01-the-flow-framework.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-01-the-flow-framework.md",
+        "software-engineering-metrics/locales/en-001/topics/02-03-flow-velocity-and-flow-distribution.md",
+        "software-engineering-metrics/locales/en-001/topics/02-04-flow-time-and-flow-load.md",
+        "software-engineering-metrics/locales/en-001/topics/02-05-flow-efficiency-and-work-in-process.md"
+      ],
       "spec": "spec/flow_framework.md",
       "source": "src/flow_framework.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -341,37 +455,50 @@
         {
           "name": "flow_velocity",
           "signature": "pub fn flow_velocity(items_completed: f64, period: f64) -> Option<f64>",
-          "summary": "Flow velocity: count of flow items completed per unit time."
+          "summary": "Flow velocity: count of flow items completed per unit time.",
+          "returns": "`Some(items per unit period)`, or `None` when `period` is zero."
         },
         {
           "name": "flow_distribution_percent",
           "signature": "pub fn flow_distribution_percent(items_of_type: f64, total_completed_items: f64) -> Option<f64>",
-          "summary": "Flow distribution: the percentage share of one flow item type among all"
+          "summary": "Flow distribution: the percentage share of one flow item type among all completed items.",
+          "returns": "`Some(percentage)` (e.g. `45.0` for 45%), or `None` when `total_completed_items` is zero."
         },
         {
           "name": "flow_time",
           "signature": "pub fn flow_time(entry: f64, delivery: f64) -> f64",
-          "summary": "Flow time: total elapsed time from a flow item entering the value stream"
+          "summary": "Flow time: total elapsed time from a flow item entering the value stream to its delivery.",
+          "returns": "The elapsed flow time, `delivery − entry`."
         },
         {
           "name": "flow_load_from_items",
           "signature": "pub fn flow_load_from_items(active: u32, waiting: u32) -> u32",
-          "summary": "Flow load: total count of flow items currently active or waiting in the"
+          "summary": "Flow load: total count of flow items currently active or waiting in the value stream.",
+          "returns": "The total flow load, `active + waiting`."
+        },
+        {
+          "name": "checked_flow_load_from_items",
+          "signature": "pub fn checked_flow_load_from_items(active: u32, waiting: u32) -> Option<u32>",
+          "summary": "Checked flow load: total count of active and waiting flow items, returning `None` if the sum exceeds `u32::MAX`.",
+          "returns": "`Some(active + waiting)` when the sum fits in `u32`, or `None` on overflow."
         },
         {
           "name": "littles_law_wip",
           "signature": "pub fn littles_law_wip(arrival_rate: f64, flow_time: f64) -> f64",
-          "summary": "Little's law, solved for flow load (work in process): `WIP = arrival rate"
+          "summary": "Little's law, solved for flow load (work in process): `WIP = arrival rate × flow time`.",
+          "returns": "The implied flow load (work in process)."
         },
         {
           "name": "littles_law_flow_time",
           "signature": "pub fn littles_law_flow_time(wip: f64, arrival_rate: f64) -> Option<f64>",
-          "summary": "Little's law, solved for flow time: `flow time = WIP / arrival rate`."
+          "summary": "Little's law, solved for flow time: `flow time = WIP / arrival rate`.",
+          "returns": "`Some(flow time)`, or `None` when `arrival_rate` is zero."
         },
         {
           "name": "flow_efficiency_percent",
           "signature": "pub fn flow_efficiency_percent(active_time: f64, total_elapsed_time: f64) -> Option<f64>",
-          "summary": "Flow efficiency: the percentage of total elapsed time that was active"
+          "summary": "Flow efficiency: the percentage of total elapsed time that was active work.",
+          "returns": "`Some(percentage)` (e.g. `10.0` for 10%), or `None` when `total_elapsed_time` is zero."
         }
       ]
     },
@@ -381,7 +508,10 @@
       "description": "Incident response time decomposes into distinct phases: **mean time to detect (MTTD)**, how long before the organization notices something is wrong; **mean time to acknowledge (MTTA)**, how long before someone takes ownership of responding; and **mean time to resolve or recover (MTTR)**, how long from ownership to genuine recovery. Reporting these separately, rather than only a single blended total, matters because each phase points to a different fix: slow detection points to a monitoring gap, slow acknowledgement points to an on-call process gap, and slow resolution points to a tooling or runbook gap.",
       "chapter": "6.2",
       "chapter_title": "Incident metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/06-02-incident-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/06-02-incident-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/06-02-incident-metrics.md"
+      ],
       "spec": "spec/incident_metrics.md",
       "source": "src/incident_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -389,22 +519,26 @@
         {
           "name": "mean_time_to_detect_minutes",
           "signature": "pub fn mean_time_to_detect_minutes(detection_durations_minutes: &[f64]) -> Option<f64>",
-          "summary": "Mean time to detect (MTTD): the mean, across incidents, of the duration"
+          "summary": "Mean time to detect (MTTD): the mean, across incidents, of the duration from a failure's actual onset to someone noticing it.",
+          "returns": "The mean detection duration, or `None` if the slice is empty."
         },
         {
           "name": "mean_time_to_acknowledge_minutes",
           "signature": "pub fn mean_time_to_acknowledge_minutes(acknowledgement_durations_minutes: &[f64]) -> Option<f64>",
-          "summary": "Mean time to acknowledge (MTTA): the mean, across incidents, of the"
+          "summary": "Mean time to acknowledge (MTTA): the mean, across incidents, of the duration from notification to someone taking ownership of the response.",
+          "returns": "The mean acknowledgement duration, or `None` if the slice is empty."
         },
         {
           "name": "mean_time_to_resolve_minutes",
           "signature": "pub fn mean_time_to_resolve_minutes(resolution_durations_minutes: &[f64]) -> Option<f64>",
-          "summary": "Mean time to resolve or recover (MTTR): the mean, across incidents, of"
+          "summary": "Mean time to resolve or recover (MTTR): the mean, across incidents, of the duration from ownership to genuine recovery.",
+          "returns": "The mean resolution duration, or `None` if the slice is empty."
         },
         {
           "name": "mean_incident_duration_minutes",
           "signature": "pub fn mean_incident_duration_minutes(total_durations_minutes: &[f64]) -> Option<f64>",
-          "summary": "Mean total incident duration, from detection start to full resolution —"
+          "summary": "Mean total incident duration, from detection start to full resolution — the blended total to report *alongside*, never instead of, the three decomposed phases above.",
+          "returns": "The mean total duration, or `None` if the slice is empty."
         }
       ]
     },
@@ -414,7 +548,10 @@
       "description": "Every flow metric in this crate descends from the five baseline measurements of classical Lean value stream mapping, developed at Toyota and generalized across manufacturing, operations, and service delivery long before software adopted them: lead time, process time, cycle time, percent complete and accurate (%C/A), and takt time. This module implements %C/A, rolled throughput yield, and takt time — the three that do not already have a direct home elsewhere in this crate.",
       "chapter": null,
       "chapter_title": null,
-      "source_chapter_path": "02-08-lean-value-stream-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-08-lean-value-stream-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-08-lean-value-stream-metrics.md"
+      ],
       "spec": "spec/lean_value_stream_metrics.md",
       "source": "src/lean_value_stream_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -422,17 +559,20 @@
         {
           "name": "percent_complete_and_accurate",
           "signature": "pub fn percent_complete_and_accurate(usable_without_rework: f64, total_units: f64) -> Option<f64>",
-          "summary": "Percent complete and accurate (%C/A): the share of a stage's output that"
+          "summary": "Percent complete and accurate (%C/A): the share of a stage's output that a downstream team can use without rework.",
+          "returns": "`Some(percentage)` (e.g. `90.0` for 90%), or `None` when `total_units` is zero."
         },
         {
           "name": "rolled_throughput_yield",
           "signature": "pub fn rolled_throughput_yield(stage_pca_fractions: &[f64]) -> f64",
-          "summary": "Rolled throughput yield: the product of every stage's %C/A fraction"
+          "summary": "Rolled throughput yield: the product of every stage's %C/A fraction across a multi-stage value stream.",
+          "returns": "The product of all fractions. An empty slice returns `1.0` (the identity for multiplication — no stages, no compounding loss)."
         },
         {
           "name": "takt_time",
           "signature": "pub fn takt_time(available_working_time: f64, customer_demand: f64) -> Option<f64>",
-          "summary": "Takt time: the maximum acceptable time to complete a unit to cleanly"
+          "summary": "Takt time: the maximum acceptable time to complete a unit to cleanly match customer demand.",
+          "returns": "`Some(takt time)` per unit, or `None` when `customer_demand` is zero."
         }
       ]
     },
@@ -442,25 +582,54 @@
       "description": "A metrics program's overall maturity is scored across five dimensions: **governance**, **instrumentation**, **outcome balance**, **cultural trust**, and **continuous improvement**, each independently on a 1–5 level scale (Level 1, Initiate, through Level 5, Orchestrate). The chapter's central recommendation is to take the *minimum* across dimensions as the honest overall score, resisting the temptation to average them into a more flattering composite.",
       "chapter": "8.4",
       "chapter_title": "Maturity model for engineering metrics programs",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/08-04-maturity-model-for-engineering-metrics-programs.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/08-04-maturity-model-for-engineering-metrics-programs.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/08-04-maturity-model-for-engineering-metrics-programs.md"
+      ],
       "spec": "spec/maturity_model.md",
       "source": "src/maturity_model.rs",
       "shows_rusty_money_usage_in_docs": false,
-      "functions": [
+      "enums": [
         {
           "name": "MaturityDimension",
-          "signature": "enum MaturityDimension",
-          "summary": "One of the five maturity-model dimensions, in the chapter's own order."
-        },
+          "signature": "pub enum MaturityDimension",
+          "summary": "One of the five maturity-model dimensions, in the chapter's own order.",
+          "variants": [
+            {
+              "name": "Governance",
+              "summary": "Whether every consequential metric has a named owner and a documented charter."
+            },
+            {
+              "name": "Instrumentation",
+              "summary": "Whether metrics come from automated sources rather than self-report wherever possible."
+            },
+            {
+              "name": "OutcomeBalance",
+              "summary": "The actual ratio of outcome-weighted to output-weighted metrics on primary dashboards."
+            },
+            {
+              "name": "CulturalTrust",
+              "summary": "Whether rollout history has ever included a mishandled, punitive use of a metric, and how it was addressed."
+            },
+            {
+              "name": "ContinuousImprovement",
+              "summary": "Whether the organization has a documented history of retiring metrics that stopped earning their keep."
+            }
+          ]
+        }
+      ],
+      "functions": [
         {
           "name": "minimum_maturity_level",
           "signature": "pub fn minimum_maturity_level(scores: &[u8]) -> Option<u8>",
-          "summary": "The minimum score across a set of per-dimension maturity levels — the"
+          "summary": "The minimum score across a set of per-dimension maturity levels — the chapter's recommended honest overall score.",
+          "returns": "The minimum level, or `None` if `scores` is empty."
         },
         {
           "name": "average_maturity_level",
           "signature": "pub fn average_maturity_level(scores: &[u8]) -> Option<f64>",
-          "summary": "The arithmetic mean across a set of per-dimension maturity levels — the"
+          "summary": "The arithmetic mean across a set of per-dimension maturity levels — the more flattering composite the chapter explicitly warns against using as the *overall* score. Kept here so callers can compute it alongside [`minimum_maturity_level`] and see the gap between the two.",
+          "returns": "The mean level as an `f64`, or `None` if `scores` is empty."
         }
       ]
     },
@@ -470,7 +639,10 @@
       "description": "On-call load often concentrates on a small number of experienced people who can resolve incidents fastest — the same pattern this book warns against for code review load and knowledge concentration elsewhere, applied here to operational burden. A team-wide average page frequency can hide this concentration entirely; measuring the busiest individual's share, and how often any one person is on call relative to a sustainable limit, surfaces the burnout and bus-factor risk a simple average cannot.",
       "chapter": "6.3",
       "chapter_title": "On-call, capacity, and operational load metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/06-03-on-call-capacity-and-operational-load-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/06-03-on-call-capacity-and-operational-load-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/06-03-on-call-capacity-and-operational-load-metrics.md"
+      ],
       "spec": "spec/on_call_metrics.md",
       "source": "src/on_call_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -478,27 +650,33 @@
         {
           "name": "paging_concentration_percent",
           "signature": "pub fn paging_concentration_percent(busiest_engineer_pages: f64, total_pages: f64) -> Option<f64>",
-          "summary": "Paging concentration: how much of the team's total paging load fell on"
+          "summary": "Paging concentration: how much of the team's total paging load fell on the single busiest on-call engineer.",
+          "returns": "The concentration as a percentage, or `None` if `total_pages` is zero."
         },
         {
           "name": "on_call_frequency_ratio",
           "signature": "pub fn on_call_frequency_ratio(weeks_on_call: f64, total_weeks: f64) -> Option<f64>",
-          "summary": "On-call frequency ratio: the fraction of weeks an engineer spent on"
+          "summary": "On-call frequency ratio: the fraction of weeks an engineer spent on call.",
+          "returns": "The ratio, or `None` if `total_weeks` is zero."
         },
         {
           "name": "exceeds_sustainable_on_call_frequency",
-          "signature": "pub fn exceeds_sustainable_on_call_frequency( weeks_on_call: f64, total_weeks: f64, max_ratio: f64, ) -> Option<bool>",
-          "summary": "Whether an engineer's on-call frequency exceeds a given sustainable"
+          "signature": "pub fn exceeds_sustainable_on_call_frequency(weeks_on_call: f64, total_weeks: f64, max_ratio: f64) -> Option<bool>",
+          "summary": "Whether an engineer's on-call frequency exceeds a given sustainable maximum, such as the chapter's example of \"no more than one week in four or five\" (a `max_ratio` of `0.25` or `0.20`).",
+          "returns": "`Some(true)` if the engineer's ratio exceeds `max_ratio`, `Some(false)` otherwise, or `None` if `total_weeks` is zero."
         }
       ]
     },
     {
       "name": "performance_metrics",
       "title": "Performance Metrics and Outcome Proxies",
-      "description": "**Performance**, the P in SPACE (chapter 3.1), is the dimension most often confused with activity: it asks whether work actually produced a good outcome, not how much motion occurred. A team can be highly active and low performing, shipping constant small changes that never move an outcome, and the reverse is equally possible.",
+      "description": "**Performance**, the P in SPACE (chapter 3.1), is the dimension most often confused with activity: it asks whether work actually produced a good outcome, not how much motion occurred. A team can be highly active and low performing, shipping constant small changes that never move an outcome, and the reverse is equally possible. Outcome is also rarely attributable to a single person or team — it emerges from collaboration, from decisions made months earlier, from market conditions no engineer controls — so SPACE researchers were explicit that performance should be measured at the system or team level using multiple, converging signals, never reduced to a single number or attributed to an individual.",
       "chapter": "3.3",
       "chapter_title": "Performance metrics and outcome proxies",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-03-performance-metrics-and-outcome-proxies.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-03-performance-metrics-and-outcome-proxies.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-03-performance-metrics-and-outcome-proxies.md"
+      ],
       "spec": "spec/performance_metrics.md",
       "source": "src/performance_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -506,12 +684,14 @@
         {
           "name": "converging_signal_count",
           "signature": "pub fn converging_signal_count(signals: &[bool]) -> usize",
-          "summary": "The number of independent signals, out of those checked, that indicate"
+          "summary": "The number of independent signals, out of those checked, that indicate positive performance.",
+          "returns": "The count of `true` signals."
         },
         {
           "name": "has_sufficient_converging_evidence",
           "signature": "pub fn has_sufficient_converging_evidence(signals: &[bool]) -> bool",
-          "summary": "Whether enough independent signals converge to trust a performance"
+          "summary": "Whether enough independent signals converge to trust a performance conclusion, per the chapter's \"no single one is reliable alone\" principle.",
+          "returns": "`true` if two or more signals are positive."
         }
       ]
     },
@@ -521,7 +701,10 @@
       "description": "Code review is usually the single largest wait-time contributor inside the cycle-time breakdown, and it is also the stage most directly under a team's own control to improve. This module covers two of that stage's core metrics: **time to first review**, the dominant wait-time lever, and **reviewer load concentration**, a way to surface an otherwise-invisible bottleneck and bus-factor risk in who does the reviewing.",
       "chapter": "2.9",
       "chapter_title": "Pull request and code review metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/02-09-pull-request-and-code-review-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-09-pull-request-and-code-review-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-09-pull-request-and-code-review-metrics.md"
+      ],
       "spec": "spec/pull_request_metrics.md",
       "source": "src/pull_request_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -529,12 +712,14 @@
         {
           "name": "time_to_first_review",
           "signature": "pub fn time_to_first_review(opened_at: f64, first_response_at: f64) -> f64",
-          "summary": "Time to first review: the interval from a pull request being opened to a"
+          "summary": "Time to first review: the interval from a pull request being opened to a reviewer's first substantive comment or approval.",
+          "returns": "The elapsed time between opening and first review response, in the same unit as the inputs."
         },
         {
           "name": "reviewer_load_concentration_ratio",
           "signature": "pub fn reviewer_load_concentration_ratio(reviews_per_reviewer: &[f64]) -> Option<f64>",
-          "summary": "Reviewer load concentration ratio: the busiest reviewer's review count"
+          "summary": "Reviewer load concentration ratio: the busiest reviewer's review count divided by the mean review count across all reviewers.",
+          "returns": "`Some(ratio)` where `ratio` is the maximum value divided by the mean of `reviews_per_reviewer`; `None` when the slice is empty or the mean is zero (ratio undefined). A ratio near `1.0` indicates evenly distributed review load; a high ratio indicates concentration on a small number of people."
         }
       ]
     },
@@ -543,8 +728,11 @@
       "title": "Queueing Theory",
       "description": "Queueing theory is the mathematical study of waiting lines, and much of a delivery pipeline actually is a queue: a pull request waiting for a reviewer, a commit waiting for a CI runner, a ticket waiting to be picked up. Utilization — how busy a shared, capacity-constrained resource is, as a proportion of its available capacity — is the key quantity: wait time does not grow linearly with utilization, it grows sharply as utilization approaches full capacity.",
       "chapter": "2.7",
-      "chapter_title": "\"Queueing theory",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/02-07-queueing-theory.md",
+      "chapter_title": "Queueing theory",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/02-07-queueing-theory.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/02-07-queueing-theory.md"
+      ],
       "spec": "spec/queueing_theory.md",
       "source": "src/queueing_theory.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -552,22 +740,27 @@
         {
           "name": "utilization",
           "signature": "pub fn utilization(arrival_rate: f64, service_rate: f64) -> Option<f64>",
-          "summary": "Utilization: arrival rate divided by service rate for a shared,"
+          "summary": "Utilization: arrival rate divided by service rate for a shared, capacity-constrained resource.",
+          "returns": "`Some(utilization)` as a fraction (e.g. `0.9` for 90% busy), or `None` when `service_rate` is zero."
         },
         {
           "name": "is_queue_stable",
           "signature": "pub fn is_queue_stable(utilization: f64) -> bool",
-          "summary": "Whether a queue is stable: utilization strictly less than 1.0."
+          "summary": "Whether a queue is stable: utilization strictly less than 1.0.",
+          "returns": "`true` if `utilization < 1.0` (stable), `false` otherwise."
         }
       ]
     },
     {
       "name": "return_on_investment",
       "title": "Return on Investment for Engineering Initiatives",
-      "description": "**Return on investment (ROI)** turns a delivery or reliability improvement into a financial case decision-makers outside engineering can weigh directly against competing investments. Build the cost side from full total cost of ownership, not just upfront development cost, and build the benefit side from documented, honest outcome evidence rather than an optimistic first-principles guess.",
+      "description": "**Return on investment (ROI)** turns a delivery or reliability improvement into a financial case decision-makers outside engineering can weigh directly against competing investments. Build the cost side from full total cost of ownership, not just upfront development cost, and build the benefit side from documented, honest outcome evidence rather than an optimistic first-principles guess. Because both sides carry real uncertainty, present ROI as a range — a conservative case and an optimistic case — rather than a single, falsely precise number.",
       "chapter": "5.5",
       "chapter_title": "Return on investment for engineering initiatives",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/05-05-return-on-investment-for-engineering-initiatives.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/05-05-return-on-investment-for-engineering-initiatives.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/05-05-return-on-investment-for-engineering-initiatives.md"
+      ],
       "spec": "spec/return_on_investment.md",
       "source": "src/return_on_investment.rs",
       "shows_rusty_money_usage_in_docs": true,
@@ -575,22 +768,27 @@
         {
           "name": "roi",
           "signature": "pub fn roi(benefit: f64, cost: f64) -> Option<f64>",
-          "summary": "Return on investment: net benefit as a proportion of cost."
+          "summary": "Return on investment: net benefit as a proportion of cost.",
+          "returns": "The ROI as a proportion (not a percentage), or `None` if `cost` is zero."
         },
         {
           "name": "roi_range",
           "signature": "pub fn roi_range(conservative_benefit: f64, optimistic_benefit: f64, cost: f64) -> Option<(f64, f64)>",
-          "summary": "ROI expressed as a conservative-to-optimistic range against the same"
+          "summary": "ROI expressed as a conservative-to-optimistic range against the same cost, rather than a single, falsely precise number.",
+          "returns": "A `(conservative_roi, optimistic_roi)` pair, or `None` if `cost` is zero."
         }
       ]
     },
     {
       "name": "satisfaction_metrics",
       "title": "Satisfaction and Well-Being Metrics",
-      "description": "**Satisfaction and well-being**, the S in SPACE (chapter 3.1), is the dimension no system telemetry can observe directly. Whether an engineer finds their work meaningful, whether they feel supported by their team, whether they are heading toward burnout — none of this leaves a trace in a version control log or a CI pipeline.",
+      "description": "**Satisfaction and well-being**, the S in SPACE (chapter 3.1), is the dimension no system telemetry can observe directly. Whether an engineer finds their work meaningful, whether they feel supported by their team, whether they are heading toward burnout — none of this leaves a trace in a version control log or a CI pipeline. It has to be asked, deliberately and well, with genuine anonymity as non-negotiable. This dimension is a leading indicator: declining satisfaction predicts attrition before an exit interview does, and rising burnout risk predicts a quality collapse before the defect rate shows it.",
       "chapter": "3.2",
       "chapter_title": "Satisfaction and well-being metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-02-satisfaction-and-well-being-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-02-satisfaction-and-well-being-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-02-satisfaction-and-well-being-metrics.md"
+      ],
       "spec": "spec/satisfaction_metrics.md",
       "source": "src/satisfaction_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -598,12 +796,14 @@
         {
           "name": "satisfaction_net_score",
           "signature": "pub fn satisfaction_net_score(promoters: f64, detractors: f64, total_respondents: f64) -> Option<f64>",
-          "summary": "Employee-satisfaction Net Promoter-style score: the percentage of"
+          "summary": "Employee-satisfaction Net Promoter-style score: the percentage of promoters minus the percentage of detractors among survey respondents.",
+          "returns": "The net score, or `None` if `total_respondents` is zero."
         },
         {
           "name": "is_satisfaction_declining",
           "signature": "pub fn is_satisfaction_declining(previous_score: f64, current_score: f64, decline_threshold: f64) -> bool",
-          "summary": "Whether a satisfaction score has declined enough between two"
+          "summary": "Whether a satisfaction score has declined enough between two measurement periods to warrant treating it as an early attrition/burnout warning, per the chapter's framing of this dimension as a leading indicator rather than a lagging one.",
+          "returns": "`true` if the decline exceeds `decline_threshold`."
         }
       ]
     },
@@ -613,25 +813,54 @@
       "description": "SPACE measures developer productivity across five dimensions instead of one: **Satisfaction and well-being**, **Performance**, **Activity**, **Communication and collaboration**, and **Efficiency and flow**. No single dimension is meant to stand alone; the framework's real contribution is the discipline of holding all five in view together, so a team cannot look productive on one axis while quietly damaging another.",
       "chapter": "3.1",
       "chapter_title": "The SPACE framework",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/03-01-the-space-framework.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/03-01-the-space-framework.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/03-01-the-space-framework.md"
+      ],
       "spec": "spec/space_framework.md",
       "source": "src/space_framework.rs",
       "shows_rusty_money_usage_in_docs": false,
-      "functions": [
+      "enums": [
         {
           "name": "SpaceDimension",
-          "signature": "enum SpaceDimension",
-          "summary": "One of the five SPACE dimensions."
-        },
+          "signature": "pub enum SpaceDimension",
+          "summary": "One of the five SPACE dimensions.",
+          "variants": [
+            {
+              "name": "Satisfaction",
+              "summary": "Satisfaction and well-being."
+            },
+            {
+              "name": "Performance",
+              "summary": "Performance (outcomes, not output)."
+            },
+            {
+              "name": "Activity",
+              "summary": "Activity (commits, pull requests, and similar counts) — the dimension most prone to misuse as a standalone proxy."
+            },
+            {
+              "name": "Communication",
+              "summary": "Communication and collaboration."
+            },
+            {
+              "name": "Efficiency",
+              "summary": "Efficiency and flow (absence of friction, sustained focus)."
+            }
+          ]
+        }
+      ],
+      "functions": [
         {
           "name": "covers_all_dimensions",
           "signature": "pub fn covers_all_dimensions(measured: &[SpaceDimension]) -> bool",
-          "summary": "Whether a measured set of dimensions covers all five SPACE dimensions."
+          "summary": "Whether a measured set of dimensions covers all five SPACE dimensions.",
+          "returns": "`true` iff every one of the five canonical dimensions appears in `measured` (duplicates are ignored)."
         },
         {
           "name": "missing_dimensions",
           "signature": "pub fn missing_dimensions(measured: &[SpaceDimension]) -> Vec<SpaceDimension>",
-          "summary": "The SPACE dimensions not present in a measured set, in canonical order."
+          "summary": "The SPACE dimensions not present in a measured set, in canonical order.",
+          "returns": "A vector of the missing dimensions, in the order Satisfaction, Performance, Activity, Communication, Efficiency. Empty when `measured` already covers all five."
         }
       ]
     },
@@ -641,30 +870,52 @@
       "description": "[Static analysis](https://en.wikipedia.org/wiki/Static_program_analysis) tools scan source code without executing it, flagging patterns known to correlate with defects, security vulnerabilities, or maintainability problems, plus the broader category of code smells — structural patterns that are not necessarily bugs but tend to make code harder to understand, test, or safely change. The gap this module addresses is between what a tool reports and what actually matters: a raw finding count conflates trivial style preferences with genuine, severe risk, and it can be driven down through suppression as easily as through real fixes.",
       "chapter": "4.4",
       "chapter_title": "Static analysis and code smell metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-04-static-analysis-and-code-smell-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-04-static-analysis-and-code-smell-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-04-static-analysis-and-code-smell-metrics.md"
+      ],
       "spec": "spec/static_analysis_metrics.md",
       "source": "src/static_analysis_metrics.rs",
       "shows_rusty_money_usage_in_docs": false,
-      "functions": [
+      "enums": [
         {
           "name": "FindingSeverity",
-          "signature": "enum FindingSeverity",
-          "summary": "Severity classification for a static-analysis finding."
-        },
+          "signature": "pub enum FindingSeverity",
+          "summary": "Severity classification for a static-analysis finding.",
+          "variants": [
+            {
+              "name": "Critical",
+              "summary": "A finding with severe, direct risk (e.g. a likely defect or security exposure)."
+            },
+            {
+              "name": "Major",
+              "summary": "A finding with meaningful but non-severe risk."
+            },
+            {
+              "name": "Minor",
+              "summary": "A trivial, mostly stylistic finding."
+            }
+          ]
+        }
+      ],
+      "functions": [
         {
           "name": "severity_weight",
           "signature": "pub fn severity_weight(severity: FindingSeverity) -> f64",
-          "summary": "The fixed weight applied to a finding of a given severity in"
+          "summary": "The fixed weight applied to a finding of a given severity in [`severity_weighted_finding_score`]: Critical = 5.0, Major = 3.0, Minor = 1.0 — the same weighting convention this crate uses for escaped defects, so a spike in trivial findings can't visually swamp a smaller but more consequential rise in critical ones.",
+          "returns": "The fixed weight for that severity."
         },
         {
           "name": "findings_per_kloc",
           "signature": "pub fn findings_per_kloc(findings: f64, lines_of_code: f64) -> Option<f64>",
-          "summary": "Findings per thousand lines of code (KLOC) — a normalized density"
+          "summary": "Findings per thousand lines of code (KLOC) — a normalized density that resists the \"the codebase just got bigger\" confound a raw finding count has.",
+          "returns": "The finding density per KLOC, or `None` if `lines_of_code` is zero."
         },
         {
           "name": "severity_weighted_finding_score",
           "signature": "pub fn severity_weighted_finding_score(counts: &[(FindingSeverity, f64)]) -> f64",
-          "summary": "A severity-weighted static-analysis finding score, so a spike in"
+          "summary": "A severity-weighted static-analysis finding score, so a spike in trivial findings cannot visually swamp a smaller rise in critical ones.",
+          "returns": "The severity-weighted score. An empty slice sums to `0.0`."
         }
       ]
     },
@@ -674,25 +925,32 @@
       "description": "**Technical debt**, a metaphor coined by Ward Cunningham, describes the accumulated cost of past shortcuts — expedient decisions that shipped something sooner but left the codebase harder to change afterward, in the same way financial debt lets you spend now at the cost of interest later. Unmeasured debt loses the prioritization competition against feature work by default, not because it matters less, but because it has no visible advocate; quantifying it in terms decision-makers can weigh — cost to fix versus cost of carrying it — is what lets it compete fairly.",
       "chapter": "4.5",
       "chapter_title": "Technical debt measurement",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-05-technical-debt-measurement.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-05-technical-debt-measurement.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-05-technical-debt-measurement.md"
+      ],
       "spec": "spec/technical_debt.md",
       "source": "src/technical_debt.rs",
       "shows_rusty_money_usage_in_docs": true,
       "functions": [
         {
           "name": "debt_carrying_cost",
-          "signature": "pub fn debt_carrying_cost( velocity_tax_per_period: f64, elevated_defect_cost_per_period: f64, periods: f64, ) -> f64",
-          "summary": "Debt carrying cost: the ongoing cost of leaving a debt item unfixed."
+          "signature": "pub fn debt_carrying_cost(velocity_tax_per_period: f64, elevated_defect_cost_per_period: f64, periods: f64) -> f64",
+          "summary": "Debt carrying cost: the ongoing cost of leaving a debt item unfixed.",
+          "returns": "The total carrying cost over `periods`, in the same unit as the two per-period inputs."
         }
       ]
     },
     {
       "name": "test_effectiveness",
       "title": "Test Coverage and Test Effectiveness",
-      "description": "**Test coverage** measures the percentage of code executed by a test suite — line, branch, or path coverage. It is cheap to compute and easy to visualize as a single percentage, which also makes it one of the most frequently gamed metrics in software engineering: coverage measures whether code executed during a test run, not whether the test actually checked that the code behaved correctly.",
+      "description": "**Test coverage** measures the percentage of code executed by a test suite — line, branch, or path coverage. It is cheap to compute and easy to visualize as a single percentage, which also makes it one of the most frequently gamed metrics in software engineering: coverage measures whether code executed during a test run, not whether the test actually checked that the code behaved correctly. **Mutation testing** answers that gap directly: it deliberately introduces small, artificial faults into the code and checks whether the test suite catches (\"kills\") them, and is coverage's necessary complement, not an optional extra.",
       "chapter": "4.2",
       "chapter_title": "Test coverage and test effectiveness",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/04-02-test-coverage-and-test-effectiveness.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/04-02-test-coverage-and-test-effectiveness.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/04-02-test-coverage-and-test-effectiveness.md"
+      ],
       "spec": "spec/test_effectiveness.md",
       "source": "src/test_effectiveness.rs",
       "shows_rusty_money_usage_in_docs": false,
@@ -700,22 +958,27 @@
         {
           "name": "test_coverage_percent",
           "signature": "pub fn test_coverage_percent(covered: f64, total: f64) -> Option<f64>",
-          "summary": "Test coverage as a percentage: covered lines (or branches) / total × 100."
+          "summary": "Test coverage as a percentage: covered lines (or branches) / total × 100.",
+          "returns": "`Some(percentage)` (e.g. `95.0` for 95%), or `None` when `total` is zero (coverage undefined — there is no code to cover)."
         },
         {
           "name": "mutation_kill_rate_percent",
           "signature": "pub fn mutation_kill_rate_percent(mutants_killed: f64, mutants_total: f64) -> Option<f64>",
-          "summary": "Mutation kill rate as a percentage: mutants killed / mutants total × 100."
+          "summary": "Mutation kill rate as a percentage: mutants killed / mutants total × 100.",
+          "returns": "`Some(percentage)`, or `None` when `mutants_total` is zero (no mutants were generated — kill rate undefined)."
         }
       ]
     },
     {
       "name": "unit_economics",
       "title": "Cost and Unit Economics of Engineering",
-      "description": "Engineering cost has at least three distinct components with different drivers and different levers: **people cost** (salaries and benefits, largely fixed in the short term), **infrastructure cost** (cloud spend, largely variable with usage), and **tooling and licensing cost** (often fixed per-seat or per-usage-tier). Tracking them separately, rather than as one blended total, matters because a rising total driven by infrastructure scaling with genuine growth calls for a very different response than the same rise driven by unmanaged tooling sprawl.",
+      "description": "Engineering cost has at least three distinct components with different drivers and different levers: **people cost** (salaries and benefits, largely fixed in the short term), **infrastructure cost** (cloud spend, largely variable with usage), and **tooling and licensing cost** (often fixed per-seat or per-usage-tier). Tracking them separately, rather than as one blended total, matters because a rising total driven by infrastructure scaling with genuine growth calls for a very different response than the same rise driven by unmanaged tooling sprawl. Dividing the total by a genuine unit of value delivered — cost per customer served, per transaction, per deployment — turns that total into a trackable, comparable trend.",
       "chapter": "5.4",
       "chapter_title": "Cost and unit economics of engineering",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/05-04-cost-and-unit-economics-of-engineering.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/05-04-cost-and-unit-economics-of-engineering.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/05-04-cost-and-unit-economics-of-engineering.md"
+      ],
       "spec": "spec/unit_economics.md",
       "source": "src/unit_economics.rs",
       "shows_rusty_money_usage_in_docs": true,
@@ -723,12 +986,14 @@
         {
           "name": "total_engineering_cost",
           "signature": "pub fn total_engineering_cost(people_cost: f64, infrastructure_cost: f64, tooling_cost: f64) -> f64",
-          "summary": "The sum of engineering's three distinct cost components."
+          "summary": "The sum of engineering's three distinct cost components.",
+          "returns": "The total engineering cost, in the same unit."
         },
         {
           "name": "unit_cost",
           "signature": "pub fn unit_cost(total_cost: f64, units_delivered: f64) -> Option<f64>",
-          "summary": "Cost per genuine unit of value delivered, such as cost per customer"
+          "summary": "Cost per genuine unit of value delivered, such as cost per customer served, per transaction, or per deployment.",
+          "returns": "The cost per unit, or `None` if `units_delivered` is zero."
         }
       ]
     },
@@ -738,30 +1003,56 @@
       "description": "Security debt is measured the same way technical debt is measured (see [`crate::technical_debt`]): by severity and by how long it is carried. For every discovered vulnerability, the primary metric is time from discovery to genuine remediation — a deployed fix, not a closed ticket or an unmerged patch — tracked against an explicit target that varies by severity, commonly days for critical issues and weeks for lower-severity ones.",
       "chapter": "6.4",
       "chapter_title": "Security and vulnerability management metrics",
-      "source_chapter_path": "software-engineering-metrics/locales/en-001/chapters/06-04-security-and-vulnerability-management-metrics.md",
+      "source_chapter_path": "software-engineering-metrics/locales/en-001/topics/06-04-security-and-vulnerability-management-metrics.md",
+      "source_chapter_paths": [
+        "software-engineering-metrics/locales/en-001/topics/06-04-security-and-vulnerability-management-metrics.md"
+      ],
       "spec": "spec/vulnerability_management.md",
       "source": "src/vulnerability_management.rs",
       "shows_rusty_money_usage_in_docs": false,
-      "functions": [
+      "enums": [
         {
           "name": "VulnerabilitySeverity",
-          "signature": "enum VulnerabilitySeverity",
-          "summary": "A vulnerability severity level, following a CVSS-like scale."
-        },
+          "signature": "pub enum VulnerabilitySeverity",
+          "summary": "A vulnerability severity level, following a CVSS-like scale.",
+          "variants": [
+            {
+              "name": "Critical",
+              "summary": "Data loss or corruption, security exposure, or complete feature unavailability."
+            },
+            {
+              "name": "High",
+              "summary": "Significant impact short of critical."
+            },
+            {
+              "name": "Medium",
+              "summary": "Moderate impact."
+            },
+            {
+              "name": "Low",
+              "summary": "Cosmetic or negligible functional impact."
+            }
+          ]
+        }
+      ],
+      "functions": [
         {
           "name": "remediation_target_days",
           "signature": "pub fn remediation_target_days(severity: VulnerabilitySeverity) -> f64",
-          "summary": "A common, documented remediation-time target for a severity level, in"
+          "summary": "A common, documented remediation-time target for a severity level, in days.",
+          "returns": "The target number of days to remediate."
         },
         {
           "name": "time_to_remediate_days",
           "signature": "pub fn time_to_remediate_days(discovered_at_days: f64, remediated_at_days: f64) -> f64",
-          "summary": "Time from discovery to genuine remediation — a deployed fix, not a"
+          "summary": "Time from discovery to genuine remediation — a deployed fix, not a closed ticket or an unmerged patch.",
+          "returns": "The elapsed remediation time, in days."
         },
         {
           "name": "is_remediated_within_target",
           "signature": "pub fn is_remediated_within_target(severity: VulnerabilitySeverity, actual_days_to_remediate: f64) -> bool",
-          "summary": "Whether an actual remediation time met the target for its severity."
+          "summary": "Whether an actual remediation time met the target for its severity.",
+          "returns": "`true` if the actual time is at or under the target, `false` otherwise."
         }
       ]
     }

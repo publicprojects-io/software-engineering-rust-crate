@@ -58,8 +58,8 @@
 //! - Chapter 3.6, Efficiency and flow: deep work and interruptions.
 //! - Chapter 3.7, Developer experience surveys and `DevEx` metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-06-efficiency-and-flow.md
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-07-developer-experience-surveys-and-devex-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-06-efficiency-and-flow.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-07-developer-experience-surveys-and-devex-metrics.md
 
 /// Whether a calendar block qualifies as protected "focus time".
 ///

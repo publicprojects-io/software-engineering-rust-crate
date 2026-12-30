@@ -5,7 +5,7 @@ description: Use the `software-engineering` Rust crate (29 std-only modules of p
 
 # software-engineering-rust-crate-skill: using the `software-engineering` crate
 
-`software-engineering` (crates.io, 1.1.x, edition 2024, MSRV 1.98) turns the
+`software-engineering` (crates.io, 1.1.x, edition 2024, MSRV 1.99) turns the
 chapters of the book *Software Engineering Metrics* into tested, documented
 functions. One module per topic, 29 in all; modules do not depend on each
 other, do no I/O, and have no notion of time: the caller passes durations,
@@ -43,11 +43,13 @@ Runnable examples in a checkout: `cargo run --example basic_usage`,
 
 ## Money
 
-No public function takes or returns a `rusty_money` type. For currency, build
-`Money` yourself and convert with `to_f64_lossy()` when you hand an amount to
-`return_on_investment::roi` and friends. `technical_debt`, `unit_economics` and
-`return_on_investment` each have a `## Money` doctest showing the pattern
-(use integer literals with `Money::mul`/`div`, not `12.0`).
+No public function takes or returns a `rusty_money` type. For currency, import
+the crate-root re-export `software_engineering::rusty_money::{Money, iso}` (or
+depend on `rusty-money` directly), build `Money` yourself, and convert with
+`to_f64_lossy()` when you hand an amount to `return_on_investment::roi` and
+friends. `technical_debt`, `unit_economics` and `return_on_investment` each have
+a `## Money` doctest showing the pattern (use integer literals with
+`Money::mul`/`div`, not `12.0`).
 
 ## Finding a module
 

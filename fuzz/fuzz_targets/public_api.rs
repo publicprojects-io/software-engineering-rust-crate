@@ -25,10 +25,50 @@ fn floats(data: &[u8]) -> Option<[f64; 8]> {
     }))
 }
 
+fn read_u32_le(data: &[u8], offset: usize) -> u32 {
+    let bytes: [u8; 4] = data
+        .get(offset..offset + 4)
+        .and_then(|slice| slice.try_into().ok())
+        .unwrap_or([0; 4]);
+    u32::from_le_bytes(bytes)
+}
+
+fn read_i64_le(data: &[u8], offset: usize) -> i64 {
+    let bytes: [u8; 8] = data
+        .get(offset..offset + 8)
+        .and_then(|slice| slice.try_into().ok())
+        .unwrap_or([0; 8]);
+    i64::from_le_bytes(bytes)
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some([a, b, c, d, e, f, g, h]) = floats(data) else {
         return;
     };
+
+    // Decode full native integer widths for integer-domain APIs and check
+    // them against widened reference arithmetic.
+    let edges = read_i64_le(data, 0);
+    let nodes = read_i64_le(data, 8);
+    let expected_complexity = i128::from(edges) - i128::from(nodes) + 2;
+    let checked_complexity = complexity::checked_cyclomatic_complexity(edges, nodes);
+    if let Ok(exact) = i64::try_from(expected_complexity) {
+        assert_eq!(checked_complexity, Some(exact));
+        assert_eq!(complexity::cyclomatic_complexity(edges, nodes), exact);
+    } else {
+        assert_eq!(checked_complexity, None);
+    }
+
+    let active_items = read_u32_le(data, 16);
+    let waiting_items = read_u32_le(data, 20);
+    let expected_flow_load = u64::from(active_items) + u64::from(waiting_items);
+    let checked_flow_load = flow::checked_flow_load_from_items(active_items, waiting_items);
+    if let Ok(exact) = u32::try_from(expected_flow_load) {
+        assert_eq!(checked_flow_load, Some(exact));
+        assert_eq!(flow::flow_load_from_items(active_items, waiting_items), exact);
+    } else {
+        assert_eq!(checked_flow_load, None);
+    }
 
     let _ = activity::is_commit_substitution_gaming_signal(a, b, c, d);
     let _ = activity::commits_per_engineer_per_week(a, b, c);
@@ -36,18 +76,20 @@ fuzz_target!(|data: &[u8]| {
     let _ = ai::is_genuine_productivity_gain(a, b, c, d);
     let _ = churn::code_churn(a, b, c);
     let _ = churn::hotspot_score(a, b);
-    let _ = complexity::cyclomatic_complexity(i64::from(data[0]), i64::from(data[1]));
     let _ = communication::cross_team_dependency_resolution_time_days(a, b);
     let _ = communication::time_to_first_contribution_days(a, b);
     let _ = outcomes::net_revenue_retention_percent(a, b);
-    let _ = outcomes::is_outcome_claim_honestly_scoped(data[0].into());
+    let _ = outcomes::is_outcome_claim_honestly_scoped(read_u32_le(data, 24));
     let _ = cycle::cycle_time(a, b, c, d, e);
     let _ = cycle::stage_percent_of_cycle(a, b);
     let _ = devex::is_focus_block(a);
     let _ = devex::response_rate_percent(a, b);
     let values = [a, b, c, d, e, f, g, h];
     let _ = knowledge::bus_factor(&values, a);
-    let _ = knowledge::is_bus_factor_at_risk(data[0].into(), data[1].into());
+    let _ = knowledge::is_bus_factor_at_risk(
+        usize::try_from(read_u32_le(data, 28)).unwrap_or(0),
+        usize::try_from(read_u32_le(data, 32)).unwrap_or(0),
+    );
     let _ = dora::change_failure_rate_percent(a, b);
     let _ = dora::deployment_frequency_per_day(a, b);
     let _ = dora::lead_time_for_changes_hours(a, b);
@@ -62,7 +104,6 @@ fuzz_target!(|data: &[u8]| {
     let _ = flow::flow_velocity(a, b);
     let _ = flow::flow_distribution_percent(a, b);
     let _ = flow::flow_time(a, b);
-    let _ = flow::flow_load_from_items(data[0].into(), data[1].into());
     let _ = flow::littles_law_wip(a, b);
     let _ = flow::littles_law_flow_time(a, b);
     let _ = flow::flow_efficiency_percent(a, b);
@@ -73,9 +114,15 @@ fuzz_target!(|data: &[u8]| {
     let _ = lean::percent_complete_and_accurate(a, b);
     let _ = lean::rolled_throughput_yield(&values);
     let _ = lean::takt_time(a, b);
-    let scores = [data[0], data[1], data[2], data[3], data[4]];
-    let _ = maturity::minimum_maturity_level(&scores);
-    let _ = maturity::average_maturity_level(&scores);
+    let scores = data;
+    let min_maturity = maturity::minimum_maturity_level(scores);
+    let avg_maturity = maturity::average_maturity_level(scores);
+    if let (Some(min), Some(avg)) = (min_maturity, avg_maturity) {
+        let wide_sum: u128 = scores.iter().map(|&score| u128::from(score)).sum();
+        let expected_avg = (wide_sum as f64) / (scores.len() as f64);
+        assert!((avg - expected_avg).abs() <= 1e-9);
+        assert!(f64::from(min) <= avg + 1e-9);
+    }
     let _ = on_call::paging_concentration_percent(a, b);
     let _ = on_call::on_call_frequency_ratio(a, b);
     let _ = on_call::exceeds_sustainable_on_call_frequency(a, b, c);

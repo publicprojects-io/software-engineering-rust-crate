@@ -3,7 +3,7 @@
 //! Rust implementations of 29 software-engineering delivery, quality, and
 //! reliability metrics — one module per topic. Each module implements the
 //! formulas from its source chapter in the book *Software Engineering
-//! Metrics* (`software-engineering-metrics/locales/en-001/chapters/*.md`),
+//! Metrics* (`software-engineering-metrics/locales/en-001/topics/*.md`),
 //! documents them with runnable examples, and reproduces the chapter's
 //! worked example (where the chapter gives one) in its unit tests.
 //!

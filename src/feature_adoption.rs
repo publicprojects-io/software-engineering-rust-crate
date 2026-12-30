@@ -75,7 +75,7 @@
 //!
 //! - Chapter 5.2, Feature adoption and usage metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/05-02-feature-adoption-and-usage-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/05-02-feature-adoption-and-usage-metrics.md
 
 /// Initial adoption percentage: target audience who tried a feature at
 /// least once.
@@ -183,5 +183,13 @@ mod tests {
     fn adoption_is_undefined_with_a_zero_denominator() {
         assert!(initial_adoption_percent(10.0, 0.0).is_none());
         assert!(retained_adoption_percent(10.0, 0.0).is_none());
+    }
+
+    #[test]
+    fn adoption_boundary_percentages_at_zero_and_hundred() {
+        assert!((initial_adoption_percent(0.0, 100.0).unwrap() - 0.0).abs() < 1e-9);
+        assert!((initial_adoption_percent(100.0, 100.0).unwrap() - 100.0).abs() < 1e-9);
+        assert!((retained_adoption_percent(0.0, 50.0).unwrap() - 0.0).abs() < 1e-9);
+        assert!((retained_adoption_percent(50.0, 50.0).unwrap() - 100.0).abs() < 1e-9);
     }
 }

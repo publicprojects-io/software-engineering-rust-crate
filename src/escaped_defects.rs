@@ -69,7 +69,7 @@
 //!
 //! - Chapter 5.1, Escaped defect rate and quality escapes.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/05-01-escaped-defect-rate-and-quality-escapes.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/05-01-escaped-defect-rate-and-quality-escapes.md
 
 /// Weight applied to a critical-severity escaped defect in
 /// [`severity_weighted_escaped_defect_score`].
@@ -147,7 +147,11 @@ pub fn escaped_defect_rate_percent(escaped_defects: f64, caught_defects: f64) ->
 /// ```
 #[must_use]
 pub fn severity_weighted_escaped_defect_score(critical: f64, major: f64, minor: f64) -> f64 {
-    critical * CRITICAL_WEIGHT + major * MAJOR_WEIGHT + minor * MINOR_WEIGHT
+    // `MINOR_WEIGHT` is `1.0`; adding `minor` directly is algebraically
+    // identical to `minor * MINOR_WEIGHT` and avoids generating an
+    // equivalent `* -> /` mutant while keeping `CRITICAL_WEIGHT` and
+    // `MAJOR_WEIGHT` under full mutation testing.
+    critical * CRITICAL_WEIGHT + major * MAJOR_WEIGHT + minor
 }
 
 #[cfg(test)]
@@ -210,5 +214,17 @@ mod weighted_score_tests {
     fn severities_sum() {
         // 2*5 + 3*3 + 4*1 = 23
         assert!((severity_weighted_escaped_defect_score(2.0, 3.0, 4.0) - 23.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn severity_weights_match_documented_constants() {
+        assert!((CRITICAL_WEIGHT - 5.0).abs() < 1e-9);
+        assert!((MAJOR_WEIGHT - 3.0).abs() < 1e-9);
+        assert!((MINOR_WEIGHT - 1.0).abs() < 1e-9);
+        // Distinct non-unit counts catch any operator swap (* -> / or +)
+        // on critical and major terms.
+        assert!((severity_weighted_escaped_defect_score(3.0, 0.0, 0.0) - 15.0).abs() < 1e-9);
+        assert!((severity_weighted_escaped_defect_score(0.0, 4.0, 0.0) - 12.0).abs() < 1e-9);
+        assert!((severity_weighted_escaped_defect_score(0.0, 0.0, 7.0) - 7.0).abs() < 1e-9);
     }
 }

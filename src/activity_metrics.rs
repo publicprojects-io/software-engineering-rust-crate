@@ -76,7 +76,7 @@
 //!
 //! - Chapter 3.4, Activity metrics and their limits.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-04-activity-metrics-and-their-limits.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-04-activity-metrics-and-their-limits.md
 
 /// Whether a change in commit count and average commit size matches the
 /// chapter's named substitution-gaming pattern: splitting genuinely

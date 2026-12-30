@@ -61,7 +61,9 @@
 //! wrapper this crate provides — its own `add`/`mul` already return
 //! `Result`, rejecting a currency mismatch (a USD velocity tax against a
 //! EUR defect cost, say) instead of silently summing incompatible amounts,
-//! so this formula needs no adapter to use it that way:
+//! so this formula needs no adapter to use it that way. In a consumer
+//! crate, either add `rusty-money = "0.5"` to your `Cargo.toml` or import
+//! the crate-root re-export `software_engineering::rusty_money::{Money, iso}`:
 //!
 //! ```rust
 //! use rusty_money::{Money, iso};
@@ -100,7 +102,7 @@
 //! - Kruchten, Philippe, Robert Nord, and Ipek Ozkaya, *Managing Technical
 //!   Debt: Reducing Friction in Software Development*.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-05-technical-debt-measurement.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-05-technical-debt-measurement.md
 
 /// Debt carrying cost: the ongoing cost of leaving a debt item unfixed.
 ///
@@ -174,5 +176,6 @@ mod tests {
     #[test]
     fn zero_velocity_tax_and_defect_cost_yields_zero_carrying_cost() {
         assert!((debt_carrying_cost(0.0, 0.0, 12.0) - 0.0).abs() < 1e-9);
+        assert!((debt_carrying_cost(2_000.0, 500.0, 0.0) - 0.0).abs() < 1e-9);
     }
 }

@@ -28,7 +28,7 @@ Add the dependency to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-software-engineering = "1.0"
+software-engineering = "1.1"
 ```
 
 ## Quickstart
@@ -64,11 +64,13 @@ assert!((return_on_investment - 0.36).abs() < 1e-9);
 in their own module docs, how to use
 [`rusty-money`](https://crates.io/crates/rusty-money)'s `Money` type
 directly alongside their plain-`f64` functions — this crate has no
-`Money`-wrapping functions of its own:
+`Money`-wrapping functions of its own, and publicly re-exports
+`software_engineering::rusty_money` so single-dependency consumers can use
+it without adding `rusty-money` separately:
 
 ```rust
-use rusty_money::{Money, iso};
 use software_engineering::return_on_investment::roi;
+use software_engineering::rusty_money::{Money, iso};
 
 let benefit = Money::from_major(300_000, iso::USD);
 let cost = Money::from_major(100_000, iso::USD);
@@ -96,7 +98,7 @@ assert!(benefit.sub(eur_cost).is_err());
 - `queueing_theory` — utilization and queue stability
 - `lean_value_stream_metrics` — percent complete and accurate, rolled throughput yield, takt time
 - `pull_request_metrics` — time to first review, reviewer load concentration
-- `dora_metrics` — deployment frequency, lead time for changes, change failure rate, recovery time
+- `dora_metrics` — four-metric Chapter 2.10 DORA model: deployment frequency, lead time for changes, change failure rate, recovery time (excludes DORA's newer fifth metric, deployment rework rate)
 
 ### Developer experience
 
@@ -114,7 +116,7 @@ assert!(benefit.sub(eur_cost).is_err());
 - `code_churn` — code churn, hotspot score
 - `technical_debt` — debt carrying cost, with a direct [`Money`](https://crates.io/crates/rusty-money) usage example
 - `static_analysis_metrics` — findings per KLOC, severity-weighted finding score
-- `documentation_and_knowledge_metrics` — bus factor, documentation coverage
+- `documentation_and_knowledge_metrics` — bus factor and bus-factor risk check
 
 ### Product and business
 

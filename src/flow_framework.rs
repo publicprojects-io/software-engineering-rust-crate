@@ -76,8 +76,10 @@
 //! - Little, John D. C. "A Proof for the Queuing Formula: L = λW." *Operations
 //!   Research*, 1961.
 //!
-//! Topic doc: 02-01-the-flow-framework.md, 02-03-flow-velocity-and-flow-distribution.md,
-//! 02-04-flow-time-and-flow-load.md, 02-05-flow-efficiency-and-work-in-process.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-01-the-flow-framework.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-03-flow-velocity-and-flow-distribution.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-04-flow-time-and-flow-load.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-05-flow-efficiency-and-work-in-process.md
 
 /// Flow velocity: count of flow items completed per unit time.
 ///
@@ -191,6 +193,14 @@ pub fn flow_time(entry: f64, delivery: f64) -> f64 {
 /// simply sums active and waiting items so the intent is explicit at the
 /// call site.
 ///
+/// # Representable domain
+///
+/// Valid for inputs whose mathematical sum fits in `u32`, i.e.
+/// `u64::from(active) + u64::from(waiting) <= u64::from(u32::MAX)`. Sums
+/// exceeding `u32::MAX` overflow (`panic` in debug builds, wrap in release
+/// builds). Callers handling untrusted or unbounded `u32` inputs should use
+/// [`checked_flow_load_from_items`].
+///
 /// # Arguments
 ///
 /// * `active` — count of items currently being actively worked on.
@@ -207,10 +217,43 @@ pub fn flow_time(entry: f64, delivery: f64) -> f64 {
 ///
 /// // 5 items actively being worked, 17 waiting: flow load of 22.
 /// assert_eq!(flow_load_from_items(5, 17), 22);
+/// assert_eq!(flow_load_from_items(u32::MAX, 0), u32::MAX);
 /// ```
 #[must_use]
 pub fn flow_load_from_items(active: u32, waiting: u32) -> u32 {
     active + waiting
+}
+
+/// Checked flow load: total count of active and waiting flow items,
+/// returning `None` if the sum exceeds `u32::MAX`.
+///
+/// Prefer this over [`flow_load_from_items`] whenever `active` and `waiting`
+/// may span the full `u32` domain and overflow must be detected rather than
+/// trapping in debug or wrapping in release builds.
+///
+/// # Arguments
+///
+/// * `active` — count of items currently being actively worked on.
+/// * `waiting` — count of items currently waiting in a queue.
+///
+/// # Returns
+///
+/// `Some(active + waiting)` when the sum fits in `u32`, or `None` on
+/// overflow.
+///
+/// # Examples
+///
+/// ```rust
+/// use software_engineering::flow_framework::checked_flow_load_from_items;
+///
+/// assert_eq!(checked_flow_load_from_items(0, 0), Some(0));
+/// assert_eq!(checked_flow_load_from_items(5, 17), Some(22));
+/// assert_eq!(checked_flow_load_from_items(u32::MAX, 0), Some(u32::MAX));
+/// assert_eq!(checked_flow_load_from_items(u32::MAX, 1), None);
+/// ```
+#[must_use]
+pub fn checked_flow_load_from_items(active: u32, waiting: u32) -> Option<u32> {
+    active.checked_add(waiting)
 }
 
 /// Little's law, solved for flow load (work in process): `WIP = arrival rate
@@ -345,6 +388,19 @@ mod tests {
             let scaled = flow_velocity(items * scale, period * scale).unwrap();
             prop_assert!((original - scaled).abs() < 1e-9);
         }
+
+        // Checked flow load matches widened u64 arithmetic across the full u32 domain.
+        #[test]
+        fn checked_flow_load_agrees_with_u64_sum(active in any::<u32>(), waiting in any::<u32>()) {
+            let expected = u64::from(active) + u64::from(waiting);
+            let checked = checked_flow_load_from_items(active, waiting);
+            if let Ok(narrow) = u32::try_from(expected) {
+                prop_assert_eq!(checked, Some(narrow));
+                prop_assert_eq!(flow_load_from_items(active, waiting), narrow);
+            } else {
+                prop_assert_eq!(checked, None);
+            }
+        }
     }
 
     // Worked example: "the 'features' share of that rising velocity had
@@ -384,6 +440,22 @@ mod tests {
     #[test]
     fn flow_load_sums_active_and_waiting() {
         assert_eq!(flow_load_from_items(5, 17), 22);
+    }
+
+    #[test]
+    fn flow_load_domain_boundaries_and_checked_overflow() {
+        assert_eq!(flow_load_from_items(0, 0), 0);
+        assert_eq!(flow_load_from_items(u32::MAX, 0), u32::MAX);
+        assert_eq!(flow_load_from_items(u32::MAX - 1, 1), u32::MAX);
+        assert_eq!(checked_flow_load_from_items(0, 0), Some(0));
+        assert_eq!(checked_flow_load_from_items(5, 17), Some(22));
+        assert_eq!(checked_flow_load_from_items(u32::MAX, 0), Some(u32::MAX));
+        assert_eq!(
+            checked_flow_load_from_items(u32::MAX - 1, 1),
+            Some(u32::MAX)
+        );
+        assert_eq!(checked_flow_load_from_items(u32::MAX, 1), None);
+        assert_eq!(checked_flow_load_from_items(u32::MAX, u32::MAX), None);
     }
 
     #[test]

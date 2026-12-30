@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Verify packaged archive contents, LICENSE.md local links, and CITATION.cff schema.
+
+Usage:
+  bin/check-package                  # check current repo via `cargo package --list --offline --allow-dirty`
+  bin/check-package --dir <unpacked> # check an extracted crate directory directly
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import subprocess
+import sys
+import tomllib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# Known valid CFF 1.2 SPDX identifiers used by this project (verified against CFF 1.2 schema).
+VALID_CFF_SPDX = {
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "GPL-2.0-only",
+    "GPL-3.0-only",
+    "OGL-UK-3.0",
+    "CC-BY-NC-SA-4.0",
+}
+
+ORCID_RE = re.compile(r"^https://orcid\.org/\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$")
+
+
+def load_yaml_strict(path: pathlib.Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    try:
+        import yaml  # type: ignore
+    except ImportError:
+        yaml = None
+
+    if yaml is not None:
+        data = yaml.safe_load(text)
+        if not isinstance(data, dict):
+            raise ValueError(f"{path}: top-level YAML document must be a mapping")
+        return data
+
+    # Fallback check when PyYAML is unavailable: reject unquoted ': ' inside scalar values
+    # and perform basic key extraction so CI still catches broken CITATION.cff files.
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("-"):
+            continue
+        if ":" in stripped:
+            _, rest = stripped.split(":", 1)
+            val = rest.strip()
+            if val and not (
+                (val.startswith('"') and val.endswith('"'))
+                or (val.startswith("'") and val.endswith("'"))
+                or val in (">-", "|", ">", "|-")
+            ):
+                if ": " in val:
+                    raise ValueError(
+                        f"{path}:{lineno}: unquoted ': ' inside YAML scalar: {line}"
+                    )
+    raise RuntimeError("PyYAML is required for full CITATION.cff validation")
+
+
+def check_citation(base: pathlib.Path, cargo: dict, spec_licenses: list[str]) -> list[str]:
+    errors: list[str] = []
+    cff_path = base / "CITATION.cff"
+    if not cff_path.exists():
+        return ["CITATION.cff is missing"]
+
+    try:
+        data = load_yaml_strict(cff_path)
+    except Exception as exc:  # noqa: BLE001
+        return [f"CITATION.cff YAML parse failed: {exc}"]
+
+    # Required CFF 1.2 fields.
+    for key in ("cff-version", "message", "title", "authors"):
+        if key not in data or not data[key]:
+            errors.append(f"CITATION.cff missing required CFF 1.2 field '{key}'")
+
+    if str(data.get("cff-version")) != "1.2.0":
+        errors.append(f"CITATION.cff cff-version must be '1.2.0', got {data.get('cff-version')!r}")
+
+    if data.get("type") not in (None, "software", "dataset"):
+        errors.append(f"CITATION.cff invalid type: {data.get('type')!r}")
+
+    pkg = cargo["package"]
+    if str(data.get("version")) != pkg["version"]:
+        errors.append(
+            f"CITATION.cff version {data.get('version')!r} != Cargo.toml version {pkg['version']!r}"
+        )
+
+    canonical_repo = pkg["repository"].rstrip("/")
+    repo_code = str(data.get("repository-code", "")).rstrip("/")
+    if repo_code != canonical_repo:
+        errors.append(
+            f"CITATION.cff repository-code {data.get('repository-code')!r} != "
+            f"Cargo.toml repository {pkg['repository']!r}"
+        )
+
+    identifiers = data.get("identifiers", [])
+    if not isinstance(identifiers, list) or not any(
+        isinstance(entry, dict)
+        and entry.get("type") == "url"
+        and str(entry.get("value", "")).rstrip("/") == canonical_repo
+        for entry in identifiers
+    ):
+        errors.append(
+            f"CITATION.cff identifiers must include canonical url {pkg['repository']!r}"
+        )
+
+    authors = data.get("authors", [])
+    if not isinstance(authors, list) or not authors:
+        errors.append("CITATION.cff authors must be a non-empty list")
+    else:
+        for idx, author in enumerate(authors):
+            if not isinstance(author, dict):
+                errors.append(f"CITATION.cff authors[{idx}] must be a mapping")
+                continue
+            if not author.get("family-names") and not author.get("name"):
+                errors.append(f"CITATION.cff authors[{idx}] missing family-names/name")
+            orcid = author.get("orcid")
+            if orcid is not None and not ORCID_RE.match(str(orcid)):
+                errors.append(f"CITATION.cff authors[{idx}] invalid orcid: {orcid!r}")
+
+    lic = data.get("license")
+    cargo_licenses = [part.strip() for part in pkg["license"].split(" OR ")]
+    if not isinstance(lic, list):
+        errors.append(
+            f"CITATION.cff license must be a YAML list of SPDX identifiers, got {type(lic).__name__}: {lic!r}"
+        )
+    else:
+        invalid = [item for item in lic if item not in VALID_CFF_SPDX]
+        if invalid:
+            errors.append(f"CITATION.cff contains unsupported SPDX license id(s): {invalid}")
+        if lic != cargo_licenses:
+            errors.append(
+                f"CITATION.cff license {lic} != Cargo.toml license list {cargo_licenses}"
+            )
+        if spec_licenses and lic != spec_licenses:
+            errors.append(
+                f"CITATION.cff license {lic} != spec/licenses/index.md list {spec_licenses}"
+            )
+
+    return errors
+
+
+def parse_spec_licenses(base: pathlib.Path) -> list[str]:
+    spec_path = base / "spec/licenses/index.md"
+    if not spec_path.exists():
+        return []
+    text = spec_path.read_text(encoding="utf-8")
+    m = re.search(r"## SPDX expression\s+```\s*([^\n`]+)\s*```", text)
+    if not m:
+        return []
+    return [part.strip() for part in m.group(1).split(" OR ")]
+
+
+def check_license_links(base: pathlib.Path, packaged_files: set[str]) -> list[str]:
+    errors: list[str] = []
+    license_md = base / "LICENSE.md"
+    if not license_md.exists():
+        return ["LICENSE.md is missing"]
+    if "LICENSE.md" not in packaged_files:
+        errors.append("LICENSE.md is missing from package file list")
+
+    text = license_md.read_text(encoding="utf-8")
+    links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
+    local_links = [
+        target for target in links if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", target)
+    ]
+    if not local_links:
+        errors.append("LICENSE.md contains no local license text links")
+    for target in local_links:
+        clean = target.split("#", 1)[0].lstrip("./")
+        if not (base / clean).is_file():
+            errors.append(f"LICENSE.md local link target does not exist on disk: {clean}")
+        if clean not in packaged_files:
+            errors.append(f"LICENSE.md local link target is missing from package archive: {clean}")
+
+    return errors
+
+
+def get_packaged_files(root: pathlib.Path, unpacked_dir: pathlib.Path | None) -> tuple[pathlib.Path, set[str]]:
+    if unpacked_dir is not None:
+        files = {
+            p.relative_to(unpacked_dir).as_posix()
+            for p in unpacked_dir.rglob("*")
+            if p.is_file()
+        }
+        return unpacked_dir, files
+
+    proc = subprocess.run(
+        ["cargo", "package", "--list", "--offline", "--allow-dirty"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    files = {line.strip() for line in proc.stdout.splitlines() if line.strip()}
+    return root, files
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--dir",
+        type=pathlib.Path,
+        default=None,
+        help="Verify an unpacked crate archive directory instead of running cargo package --list.",
+    )
+    args = parser.parse_args()
+
+    base, packaged_files = get_packaged_files(ROOT, args.dir)
+    with (base / "Cargo.toml").open("rb") as f:
+        cargo = tomllib.load(f)
+
+    errors: list[str] = []
+
+    required_files = [
+        "AGENTS.md",
+        "API.md",
+        "BENCHMARKS.md",
+        "CHANGELOG.md",
+        "CITATION.cff",
+        "LICENSE.md",
+        "README.md",
+        "llms.json",
+        "llms.txt",
+    ]
+    for req in required_files:
+        if req not in packaged_files:
+            errors.append(f"required packaged file missing: {req}")
+
+    forbidden = sorted(p for p in packaged_files if p.startswith("docs/"))
+    if forbidden:
+        errors.append(f"historical docs/ files must not be packaged: {forbidden}")
+
+    errors.extend(check_license_links(base, packaged_files))
+    spec_licenses = parse_spec_licenses(base)
+    errors.extend(check_citation(base, cargo, spec_licenses))
+
+    if errors:
+        for err in errors:
+            print(f"package check failed: {err}", file=sys.stderr)
+        return 1
+
+    license_count = sum(1 for p in packaged_files if p.startswith("LICENSES/"))
+    print(
+        f"package check passed: {len(packaged_files)} packaged files, "
+        f"{license_count} license texts resolved, CITATION.cff valid (CFF 1.2)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

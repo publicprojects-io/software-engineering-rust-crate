@@ -63,7 +63,7 @@
 //!
 //! - Chapter 6.3, On-call, capacity, and operational load metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/06-03-on-call-capacity-and-operational-load-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/06-03-on-call-capacity-and-operational-load-metrics.md
 
 /// Paging concentration: how much of the team's total paging load fell on
 /// the single busiest on-call engineer.

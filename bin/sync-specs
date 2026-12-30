@@ -1,0 +1,743 @@
+#!/usr/bin/env python3
+"""Deterministically generate or verify spec/*.md, llms.json, and API.md from src/*.rs.
+
+Usage:
+  bin/sync-specs --check   # verify committed files match generated output (default)
+  bin/sync-specs --write   # regenerate spec/*.md, llms.json, and API.md in place
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import pathlib
+import re
+import sys
+import tomllib
+from dataclasses import dataclass, field
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BOOK_REVISION = "f422155d234adf15cf233b42185dada9a1c186cd"
+TOPIC_PREFIX = "software-engineering-metrics/locales/en-001/topics/"
+
+THEME_ORDER = [
+    ("Flow metrics", "Flow and delivery"),
+    ("Developer experience", "Developer experience"),
+    ("Code and quality", "Code and quality"),
+    ("Product and business", "Product and business"),
+    ("Reliability, operations, and security", "Reliability and security"),
+    ("AI-assisted development", "AI and program maturity"),
+    ("Metrics programs", "AI and program maturity"),
+]
+
+
+@dataclass
+class ConstItem:
+    name: str
+    signature: str
+    ty: str
+    value: str
+    summary: str
+
+
+@dataclass
+class EnumVariant:
+    name: str
+    summary: str
+
+
+@dataclass
+class EnumItem:
+    name: str
+    summary: str
+    variants: list[EnumVariant] = field(default_factory=list)
+
+
+@dataclass
+class FnItem:
+    name: str
+    signature: str
+    summary: str
+    returns: str | None
+
+
+@dataclass
+class ReExport:
+    name: str
+    source: str
+    summary: str
+
+
+@dataclass
+class ModuleSpec:
+    name: str
+    title: str
+    description: str
+    formula: str
+    sources_lines: list[str]
+    chapter: str | None
+    chapter_title: str | None
+    topic_paths: list[str]
+    shows_rusty_money_usage_in_docs: bool
+    items: list[ConstItem | EnumItem | FnItem]
+
+
+def collapse_ws(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def extract_first_paragraph(doc_lines: list[str]) -> str:
+    para: list[str] = []
+    for line in doc_lines:
+        stripped = line.strip()
+        if not stripped:
+            if para:
+                break
+            continue
+        if stripped.startswith("#") or stripped.startswith("```"):
+            break
+        para.append(stripped)
+    return collapse_ws(" ".join(para))
+
+
+def extract_returns_paragraph(doc_lines: list[str]) -> str | None:
+    in_returns = False
+    para: list[str] = []
+    for line in doc_lines:
+        stripped = line.strip()
+        if stripped == "# Returns":
+            in_returns = True
+            continue
+        if not in_returns:
+            continue
+        if stripped.startswith("# ") or stripped.startswith("```"):
+            break
+        if not stripped:
+            if para:
+                break
+            continue
+        para.append(stripped)
+    result = collapse_ws(" ".join(para))
+    return result or None
+
+
+def normalize_fn_signature(raw: str) -> str:
+    sig = re.sub(r"\s*\{.*", "", raw, flags=re.S)
+    sig = collapse_ws(sig)
+    sig = re.sub(r"\(\s+", "(", sig)
+    sig = re.sub(r"\s+\)", ")", sig)
+    sig = re.sub(r",\)", ")", sig)
+    return sig
+
+
+def strip_module_doc_prefix(line: str) -> str:
+    if line.startswith("//! "):
+        return line[4:]
+    if line.startswith("//!"):
+        return line[3:]
+    return line
+
+
+def strip_item_doc_prefix(line: str) -> str:
+    if line.startswith("/// "):
+        return line[4:]
+    if line.startswith("///"):
+        return line[3:]
+    return line
+
+
+def parse_lib_rs() -> tuple[list[str], list[ReExport], dict[str, list[str]]]:
+    text = (ROOT / "src/lib.rs").read_text(encoding="utf-8")
+    lines = text.splitlines()
+
+    modules: list[str] = []
+    re_exports: list[ReExport] = []
+    doc_buf: list[str] = []
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("///"):
+            doc_buf.append(strip_item_doc_prefix(stripped))
+            continue
+        if stripped.startswith("#["):
+            continue
+        m_mod = re.match(r"^pub mod ([a-z0-9_]+);$", stripped)
+        if m_mod:
+            modules.append(m_mod.group(1))
+            doc_buf.clear()
+            continue
+        m_use = re.match(r"^pub use ([A-Za-z0-9_:]+);$", stripped)
+        if m_use:
+            re_exports.append(
+                ReExport(
+                    name=m_use.group(1),
+                    source="src/lib.rs",
+                    summary=extract_first_paragraph(doc_buf),
+                )
+            )
+            doc_buf.clear()
+            continue
+        if stripped:
+            doc_buf.clear()
+
+    # Parse themed module index from crate-level //! docs.
+    themes: dict[str, list[str]] = {}
+    in_index = False
+    current_theme: str | None = None
+    for line in lines:
+        if not line.startswith("//!"):
+            continue
+        doc = strip_module_doc_prefix(line)
+        if doc == "## Module index by theme":
+            in_index = True
+            continue
+        if in_index and doc.startswith("## "):
+            break
+        if not in_index:
+            continue
+        m_theme = re.match(r"^\*\*([^*]+)\*\*\s*—", doc)
+        if m_theme:
+            current_theme = m_theme.group(1).strip()
+            themes.setdefault(current_theme, [])
+        if current_theme is not None:
+            for mod_name in re.findall(r"\[`([a-z0-9_]+)`\]", doc):
+                if mod_name not in themes[current_theme]:
+                    themes[current_theme].append(mod_name)
+
+    return modules, re_exports, themes
+
+
+def parse_module(module_name: str) -> ModuleSpec:
+    path = ROOT / "src" / f"{module_name}.rs"
+    lines = path.read_text(encoding="utf-8").splitlines()
+
+    # Extract //! module doc lines.
+    mod_docs: list[str] = []
+    for line in lines:
+        if line.startswith("//!"):
+            mod_docs.append(strip_module_doc_prefix(line))
+        elif mod_docs:
+            break
+
+    if not mod_docs or not mod_docs[0].startswith("# "):
+        raise ValueError(f"{path}: missing '# Title' in module doc")
+    title = mod_docs[0][2:].strip()
+
+    # Intro paragraph: lines after title until first blank line after text or heading.
+    intro_lines: list[str] = []
+    for doc in mod_docs[1:]:
+        if doc.startswith("## "):
+            break
+        if not doc.strip():
+            if intro_lines:
+                break
+            continue
+        intro_lines.append(doc.strip())
+    description = collapse_ws(" ".join(intro_lines))
+
+    # Extract sections by ## Heading.
+    sections: dict[str, list[str]] = {}
+    current_sec: str | None = None
+    for doc in mod_docs:
+        if doc.startswith("## "):
+            current_sec = doc[3:].strip()
+            sections[current_sec] = []
+        elif current_sec is not None:
+            sections[current_sec].append(doc)
+
+    if "Formula" not in sections:
+        raise ValueError(f"{path}: missing '## Formula' section")
+    formula = "\n".join(sections["Formula"]).strip()
+
+    if "Sources" not in sections:
+        raise ValueError(f"{path}: missing '## Sources' section")
+    sources_raw = sections["Sources"]
+    while sources_raw and not sources_raw[0].strip():
+        sources_raw = sources_raw[1:]
+    while sources_raw and not sources_raw[-1].strip():
+        sources_raw = sources_raw[:-1]
+
+    topic_paths: list[str] = []
+    for sline in sources_raw:
+        if sline.startswith("Topic doc:"):
+            rest = sline[len("Topic doc:") :].strip()
+            for part in rest.split(","):
+                candidate = part.strip()
+                if not candidate:
+                    continue
+                if not candidate.startswith(TOPIC_PREFIX) or not candidate.endswith(".md"):
+                    raise ValueError(
+                        f"{path}: invalid Topic doc path '{candidate}' "
+                        f"(expected '{TOPIC_PREFIX}<slug>.md')"
+                    )
+                if candidate.endswith(","):
+                    raise ValueError(f"{path}: trailing comma in Topic doc path '{candidate}'")
+                topic_paths.append(candidate)
+
+    if not topic_paths:
+        raise ValueError(f"{path}: missing 'Topic doc:' path in ## Sources")
+
+    # Parse primary chapter number & title from first "- Chapter X.Y, ..." bullet if present.
+    chapter: str | None = None
+    chapter_title: str | None = None
+    for sline in sources_raw:
+        m_ch = re.match(r"^- Chapter\s+(\d+\.\d+),\s*(.+)$", sline.strip())
+        if m_ch:
+            chapter = m_ch.group(1)
+            raw_title = m_ch.group(2).strip().strip('"').rstrip(".").strip('"')
+            chapter_title = raw_title
+            break
+
+    shows_money = "Money" in sections
+
+    # Parse public items before #[cfg(test)].
+    items: list[ConstItem | EnumItem | FnItem] = []
+    i = 0
+    doc_buf: list[str] = []
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+
+        if stripped.startswith("#[cfg(test)]"):
+            break
+        if stripped.startswith("//!"):
+            i += 1
+            continue
+        if stripped.startswith("///"):
+            doc_buf.append(strip_item_doc_prefix(stripped))
+            i += 1
+            continue
+        if stripped.startswith("#["):
+            i += 1
+            continue
+
+        # pub const NAME: TYPE = VALUE;
+        m_const = re.match(
+            r"^pub const ([A-Z0-9_]+)\s*:\s*([^=]+?)\s*=\s*(.+?);$",
+            stripped,
+        )
+        if m_const:
+            summary = extract_first_paragraph(doc_buf)
+            items.append(
+                ConstItem(
+                    name=m_const.group(1),
+                    signature=stripped,
+                    ty=m_const.group(2).strip(),
+                    value=m_const.group(3).strip(),
+                    summary=summary,
+                )
+            )
+            doc_buf.clear()
+            i += 1
+            continue
+
+        # pub enum Name { ... }
+        m_enum = re.match(r"^pub enum ([A-Za-z0-9_]+)\s*\{", stripped)
+        if m_enum:
+            enum_name = m_enum.group(1)
+            enum_summary = extract_first_paragraph(doc_buf)
+            doc_buf.clear()
+            variants: list[EnumVariant] = []
+            vdoc: list[str] = []
+            i += 1
+            while i < len(lines):
+                vline = lines[i].strip()
+                if vline == "}":
+                    break
+                if vline.startswith("///"):
+                    vdoc.append(strip_item_doc_prefix(vline))
+                elif vline.startswith("#["):
+                    pass
+                else:
+                    m_var = re.match(r"^([A-Za-z0-9_]+)\s*,?$", vline)
+                    if m_var:
+                        variants.append(
+                            EnumVariant(
+                                name=m_var.group(1),
+                                summary=extract_first_paragraph(vdoc),
+                            )
+                        )
+                        vdoc.clear()
+                i += 1
+            items.append(EnumItem(name=enum_name, summary=enum_summary, variants=variants))
+            i += 1
+            continue
+
+        # pub fn name(...) -> ... {
+        m_fn = re.match(r"^pub fn ([a-z0-9_]+)\b", stripped)
+        if m_fn:
+            fn_name = m_fn.group(1)
+            fn_summary = extract_first_paragraph(doc_buf)
+            fn_returns = extract_returns_paragraph(doc_buf)
+            doc_buf.clear()
+            sig_parts = [stripped]
+            while "{" not in sig_parts[-1] and i + 1 < len(lines):
+                i += 1
+                sig_parts.append(lines[i].strip())
+            signature = normalize_fn_signature(" ".join(sig_parts))
+            items.append(
+                FnItem(
+                    name=fn_name,
+                    signature=signature,
+                    summary=fn_summary,
+                    returns=fn_returns,
+                )
+            )
+            i += 1
+            continue
+
+        if stripped:
+            doc_buf.clear()
+        i += 1
+
+    return ModuleSpec(
+        name=module_name,
+        title=title,
+        description=description,
+        formula=formula,
+        sources_lines=sources_raw,
+        chapter=chapter,
+        chapter_title=chapter_title,
+        topic_paths=topic_paths,
+        shows_rusty_money_usage_in_docs=shows_money,
+        items=items,
+    )
+
+
+def render_spec_md(spec: ModuleSpec) -> str:
+    out: list[str] = []
+    out.append(f"# `{spec.name}` — {spec.title}")
+    out.append("")
+    out.append(f"Rust module: [`src/{spec.name}.rs`](../src/{spec.name}.rs)")
+    out.append("")
+    if len(spec.topic_paths) == 1:
+        out.append(f"Source chapter: `{spec.topic_paths[0]}`")
+    else:
+        formatted = ", ".join(f"`{p}`" for p in spec.topic_paths)
+        out.append(f"Source chapters: {formatted}")
+    out.append("")
+    out.append("## Formula")
+    out.append("")
+    out.append(spec.formula)
+    out.append("")
+    out.append("## Public API")
+    out.append("")
+
+    for item in spec.items:
+        if isinstance(item, ConstItem):
+            out.append(f"### `{item.name}`")
+            out.append("")
+            out.append("```rust")
+            out.append(item.signature)
+            out.append("```")
+            out.append("")
+            out.append(item.summary)
+            out.append("")
+        elif isinstance(item, EnumItem):
+            out.append(f"### `{item.name}`")
+            out.append("")
+            out.append("```rust")
+            out.append(f"pub enum {item.name} {{")
+            for variant in item.variants:
+                out.append(f"    {variant.name},")
+            out.append("}")
+            out.append("```")
+            out.append("")
+            out.append(item.summary)
+            if item.variants:
+                out.append("")
+                for variant in item.variants:
+                    out.append(f"- `{variant.name}` — {variant.summary}")
+            out.append("")
+        elif isinstance(item, FnItem):
+            out.append(f"### `{item.name}`")
+            out.append("")
+            out.append("```rust")
+            out.append(item.signature)
+            out.append("```")
+            out.append("")
+            out.append(item.summary)
+            if item.returns:
+                out.append("")
+                out.append(f"Returns: {item.returns}")
+            out.append("")
+
+    out.append("## Sources")
+    out.append("")
+    out.extend(spec.sources_lines)
+    out.append("")
+    return "\n".join(out)
+
+
+def render_llms_json(
+    cargo: dict,
+    re_exports: list[ReExport],
+    specs: list[ModuleSpec],
+) -> str:
+    pkg = cargo["package"]
+    deps = cargo.get("dependencies", {})
+    rusty_money_ver = deps.get("rusty-money", "0.5")
+    if isinstance(rusty_money_ver, dict):
+        rusty_money_ver = rusty_money_ver.get("version", "0.5")
+
+    modules_payload = []
+    for spec in specs:
+        constants = []
+        enums = []
+        functions = []
+        for item in spec.items:
+            if isinstance(item, ConstItem):
+                constants.append(
+                    {
+                        "name": item.name,
+                        "type": item.ty,
+                        "value": item.value,
+                        "signature": item.signature,
+                        "summary": item.summary,
+                    }
+                )
+            elif isinstance(item, EnumItem):
+                enums.append(
+                    {
+                        "name": item.name,
+                        "signature": f"pub enum {item.name}",
+                        "summary": item.summary,
+                        "variants": [
+                            {"name": v.name, "summary": v.summary} for v in item.variants
+                        ],
+                    }
+                )
+            elif isinstance(item, FnItem):
+                entry: dict[str, object] = {
+                    "name": item.name,
+                    "signature": item.signature,
+                    "summary": item.summary,
+                }
+                if item.returns is not None:
+                    entry["returns"] = item.returns
+                functions.append(entry)
+
+        mod_obj: dict[str, object] = {
+            "name": spec.name,
+            "title": spec.title,
+            "description": spec.description,
+            "chapter": spec.chapter,
+            "chapter_title": spec.chapter_title,
+            "source_chapter_path": spec.topic_paths[0],
+            "source_chapter_paths": spec.topic_paths,
+            "spec": f"spec/{spec.name}.md",
+            "source": f"src/{spec.name}.rs",
+            "shows_rusty_money_usage_in_docs": spec.shows_rusty_money_usage_in_docs,
+        }
+        if constants:
+            mod_obj["constants"] = constants
+        if enums:
+            mod_obj["enums"] = enums
+        mod_obj["functions"] = functions
+        modules_payload.append(mod_obj)
+
+    payload = {
+        "name": pkg["name"],
+        "version": pkg["version"],
+        "description": (
+            "Rust implementations of software-engineering delivery, quality, and "
+            "reliability metrics models, structs, calculations, and examples — "
+            "one module per topic, based on the book Software Engineering Metrics."
+        ),
+        "repository": pkg["repository"],
+        "license": pkg["license"],
+        "language": "Rust",
+        "edition": pkg["edition"],
+        "rust_version": pkg["rust-version"],
+        "book_revision": BOOK_REVISION,
+        "dependencies": [
+            {
+                "name": "rusty-money",
+                "version": rusty_money_ver,
+                "purpose": (
+                    "Re-exported at the crate root as software_engineering::rusty_money "
+                    "so single-dependency consumers can build currency-checked Money "
+                    "values alongside plain-f64 formulas. No function signature in this "
+                    "crate takes or returns a rusty_money type."
+                ),
+            }
+        ],
+        "re_exports": [
+            {
+                "name": r.name,
+                "source": r.source,
+                "summary": r.summary,
+            }
+            for r in re_exports
+        ],
+        "documentation": {
+            "readme": "README.md",
+            "agents": "AGENTS.md",
+            "api_index": "API.md",
+            "spec_index": "spec/README.md",
+        },
+        "modules": modules_payload,
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_api_md(
+    re_exports: list[ReExport],
+    themes: dict[str, list[str]],
+    specs_by_name: dict[str, ModuleSpec],
+) -> str:
+    out: list[str] = [
+        "# API index",
+        "",
+        "The rustdoc is the detailed reference; this page is a compact discovery index",
+        "generated deterministically from `src/*.rs` by `bin/sync-specs`.",
+        "Functions returning `Option` return `None` for a zero denominator or checked",
+        "overflow.",
+        "",
+        "## Crate-root re-exports",
+        "",
+    ]
+    for r in re_exports:
+        out.append(f"- `{r.name}` (`pub use {r.name};` in `{r.source}`) — {r.summary}")
+
+    # Group lib.rs themes into API.md sections.
+    grouped_sections: list[tuple[str, list[str]]] = []
+    section_map: dict[str, list[str]] = {}
+    for lib_theme, api_heading in THEME_ORDER:
+        mods = themes.get(lib_theme, [])
+        if api_heading not in section_map:
+            section_map[api_heading] = []
+            grouped_sections.append((api_heading, section_map[api_heading]))
+        section_map[api_heading].extend(mods)
+
+    seen: set[str] = set()
+    for heading, mods in grouped_sections:
+        out.append("")
+        out.append(f"## {heading}")
+        out.append("")
+        for mod_name in mods:
+            seen.add(mod_name)
+            spec = specs_by_name[mod_name]
+            item_labels: list[str] = []
+            for item in spec.items:
+                if isinstance(item, EnumItem):
+                    variants = ", ".join(v.name for v in item.variants)
+                    item_labels.append(f"`{item.name}` (`{variants}`)")
+                else:
+                    item_labels.append(f"`{item.name}`")
+            joined = ", ".join(item_labels)
+            out.append(f"- `{mod_name}`: {joined}")
+
+    missing = sorted(set(specs_by_name) - seen)
+    if missing:
+        raise ValueError(f"Modules missing from src/lib.rs themed index: {missing}")
+
+    out.append("")
+    return "\n".join(out)
+
+
+def check_thematic_indexes(expected_modules: list[str]) -> list[str]:
+    errors: list[str] = []
+    expected_set = set(expected_modules)
+
+    checks = [
+        ("README.md", r"^- `([a-z0-9_]+)` — "),
+        ("spec/README.md", r"^- \[`([a-z0-9_]+)`\]\([a-z0-9_]+\.md\) — "),
+        ("llms.txt", r"^- \[([a-z0-9_]+)\]\(spec/[a-z0-9_]+\.md\): "),
+    ]
+    for rel_path, pattern in checks:
+        text = (ROOT / rel_path).read_text(encoding="utf-8")
+        found = re.findall(pattern, text, flags=re.M)
+        found_set = set(found)
+        if len(found) != len(found_set):
+            errors.append(f"{rel_path}: duplicate module entries in thematic index")
+        missing = sorted(expected_set - found_set)
+        extra = sorted(found_set - expected_set)
+        if missing:
+            errors.append(f"{rel_path}: missing modules from index: {missing}")
+        if extra:
+            errors.append(f"{rel_path}: unknown modules in index: {extra}")
+
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        default=True,
+        help="Verify committed spec/*.md, llms.json, and API.md match src/*.rs (default).",
+    )
+    mode.add_argument(
+        "--write",
+        action="store_true",
+        help="Regenerate spec/*.md, llms.json, and API.md in place.",
+    )
+    args = parser.parse_args()
+
+    with (ROOT / "Cargo.toml").open("rb") as f:
+        cargo = tomllib.load(f)
+
+    modules, re_exports, themes = parse_lib_rs()
+    specs = [parse_module(m) for m in modules]
+    specs_by_name = {s.name: s for s in specs}
+
+    generated: dict[pathlib.Path, str] = {}
+    for spec in specs:
+        generated[ROOT / "spec" / f"{spec.name}.md"] = render_spec_md(spec)
+    generated[ROOT / "llms.json"] = render_llms_json(cargo, re_exports, specs)
+    generated[ROOT / "API.md"] = render_api_md(re_exports, themes, specs_by_name)
+
+    if args.write:
+        for path, content in generated.items():
+            path.write_text(content, encoding="utf-8")
+        index_errors = check_thematic_indexes(modules)
+        if index_errors:
+            for err in index_errors:
+                print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+        print(
+            f"synced {len(specs)} specs, llms.json, and API.md "
+            f"({len(re_exports)} re-export, {sum(len(s.items) for s in specs)} public items)"
+        )
+        return 0
+
+    mismatches = 0
+    for path, expected in generated.items():
+        actual = path.read_text(encoding="utf-8") if path.exists() else ""
+        if actual != expected:
+            mismatches += 1
+            rel = path.relative_to(ROOT)
+            print(f"contract drift: {rel}", file=sys.stderr)
+            diff = difflib.unified_diff(
+                actual.splitlines(keepends=True),
+                expected.splitlines(keepends=True),
+                fromfile=f"a/{rel}",
+                tofile=f"b/{rel}",
+            )
+            sys.stderr.writelines(list(diff)[:80])
+
+    index_errors = check_thematic_indexes(modules)
+    for err in index_errors:
+        mismatches += 1
+        print(f"index drift: {err}", file=sys.stderr)
+
+    if mismatches:
+        print(
+            f"spec check failed ({mismatches} issue(s)); run 'bin/sync-specs --write' to regenerate",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(
+        f"spec check passed: {len(specs)} specs, llms.json, API.md, and thematic indexes match "
+        f"({len(re_exports)} re-export, {sum(len(s.items) for s in specs)} public items)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

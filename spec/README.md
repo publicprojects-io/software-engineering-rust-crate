@@ -6,12 +6,15 @@ source chapter it implements. `src/<name>.rs`'s `## Formula` doc-comment
 section must match `spec/<name>.md`'s `## Formula` section; if you
 change one, change the other in the same commit.
 
-These files are generated from each module's own rustdoc (`//!` module
-doc and `///` item docs) — they are a structured *view* of the
-implementation's contract, not hand-maintained prose. If a module's
-formula, function signatures, or sources change, regenerate the
-corresponding spec file from the updated `src/*.rs` rather than editing
-`spec/*.md` by hand and letting it drift.
+These files are deterministically generated from each module's rustdoc
+(`//!` module doc and `///` item docs) by `bin/sync-specs --write` and
+verified by `bin/check-specs` — they are a structured *view* of the
+implementation's contract, not hand-maintained prose. Source chapter paths
+reference `software-engineering-metrics/locales/en-001/topics/` (verified
+at book commit `f422155d234adf15cf233b42185dada9a1c186cd`; offline builds
+do not require a sibling checkout). If a module's formula, constants, enum
+variants, function signatures, or sources change, run
+`bin/sync-specs --write` rather than editing `spec/*.md` by hand.
 
 A few modules (`technical_debt`, `return_on_investment`, `unit_economics`)
 additionally show, in their own "Money" section below, how to combine
@@ -28,7 +31,7 @@ in this crate takes or returns a `rusty_money` type.
 - [`queueing_theory`](queueing_theory.md) — utilization and queue stability
 - [`lean_value_stream_metrics`](lean_value_stream_metrics.md) — percent complete and accurate, rolled throughput yield, takt time
 - [`pull_request_metrics`](pull_request_metrics.md) — time to first review, reviewer load concentration
-- [`dora_metrics`](dora_metrics.md) — deployment frequency, lead time for changes, change failure rate, recovery time
+- [`dora_metrics`](dora_metrics.md) — four-metric Chapter 2.10 DORA model: deployment frequency, lead time for changes, change failure rate, recovery time (excludes DORA's newer fifth metric, deployment rework rate)
 
 ## Developer experience
 
@@ -48,7 +51,7 @@ All five SPACE dimensions (chapter 3.1) have their own dedicated module:
 - [`code_churn`](code_churn.md) — code churn, hotspot score
 - [`technical_debt`](technical_debt.md) — debt carrying cost, with a direct Money usage example
 - [`static_analysis_metrics`](static_analysis_metrics.md) — findings per KLOC, severity-weighted finding score
-- [`documentation_and_knowledge_metrics`](documentation_and_knowledge_metrics.md) — bus factor, documentation coverage
+- [`documentation_and_knowledge_metrics`](documentation_and_knowledge_metrics.md) — bus factor and bus-factor risk check
 
 ## Product and business
 

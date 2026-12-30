@@ -1,6 +1,6 @@
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use software_engineering::{
     activity_metrics, ai_assisted_development, code_churn, code_complexity, communication_metrics,
     customer_and_business_outcome_metrics, cycle_time, developer_experience_metrics,
@@ -122,11 +122,41 @@ fn benchmark_ai_and_maturity(c: &mut Criterion) {
     });
 }
 
+fn benchmark_bus_factor(c: &mut Criterion) {
+    let mut group = c.benchmark_group("bus_factor");
+    for size in [4_usize, 16, 64, 256, 1024] {
+        // Prepare a deterministic, unsorted knowledge-share distribution
+        // outside the timed loop so only `bus_factor` (including its O(n)
+        // copy and O(n log n) sort) is measured.
+        let weights: Vec<f64> = (0..size)
+            .map(|i| {
+                // Deterministic pseudo-shuffled positive weights.
+                #[allow(clippy::cast_precision_loss)]
+                let rank = ((i * 37 + 13) % size + 1) as f64;
+                rank
+            })
+            .collect();
+        let sum: f64 = weights.iter().sum();
+        let shares: Vec<f64> = weights.into_iter().map(|w| w / sum * 100.0).collect();
+
+        group.bench_with_input(BenchmarkId::from_parameter(size), &shares, |b, input| {
+            b.iter(|| {
+                black_box(documentation_and_knowledge_metrics::bus_factor(
+                    black_box(input.as_slice()),
+                    black_box(50.0),
+                ))
+            });
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     benchmark_flow,
     benchmark_developer_experience,
     benchmark_quality,
+    benchmark_bus_factor,
     benchmark_business,
     benchmark_reliability,
     benchmark_ai_and_maturity,

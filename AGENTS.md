@@ -91,7 +91,7 @@ exercise.
 //! - Chapter X.Y, Chapter title.
 //! - any bibliography entries the chapter itself cites
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/<NN>-<NN>-<slug>.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/<NN>-<NN>-<slug>.md
 ```
 
 Every public function then gets a full `///` doc comment: one-line
@@ -163,21 +163,23 @@ same pattern instead of reintroducing a wrapper:
 ## Adding a new module
 
 1. Find the module's source chapter in the sibling `software-engineering-metrics`
-   book repository's `locales/en-001/chapters/` directory (filename
-   pattern `<NN>-<NN>-<slug>.md`, matching "Chapter N.M" in the
-   module's `## Sources` section). Chapters are prose-only — there is
-   no literal formula to copy; synthesize a `Formula` block that's
-   faithful to the chapter's recommendations, the way every existing
-   module already does.
+   book repository's `locales/en-001/topics/` directory (verified at book commit
+   `f422155d234adf15cf233b42185dada9a1c186cd`; filename pattern
+   `<NN>-<NN>-<slug>.md`, matching "Chapter N.M" in the module's `## Sources`
+   section; offline builds do not require a sibling checkout). Chapters are
+   prose-only — there is no literal formula to copy; synthesize a `Formula`
+   block that's faithful to the chapter's recommendations, the way every
+   existing module already does.
 2. Add `pub mod <name>;` to `src/lib.rs` (alphabetical order) and to its
    themed doc-comment index, and add the module to `README.md`'s
    "Module index by theme" section.
 3. Write `src/<name>.rs` following the structure above.
-4. Add a `spec/<name>.md` entry (see [`spec/README.md`](spec/README.md))
-   — the spec is the single-source-of-truth contract (formula,
-   function signatures, zero-guard behavior) that the implementation
-   must match; keep it and the module doc's `## Formula` section in
-   sync.
-5. Run `cargo build`, `cargo clippy --all-targets`, `cargo test`, and
-   `cargo doc --no-deps` — all four must be clean before the module is
-   considered done.
+4. Run `bin/sync-specs --write` to deterministically regenerate `spec/<name>.md`,
+   `llms.json`, and `API.md` from `src/*.rs`, and add the module to
+   `spec/README.md` and `llms.txt` (see [`spec/README.md`](spec/README.md)).
+   `bin/check-specs` verifies that formulas, constants, enum variants,
+   function signatures, summaries, and `Topic doc:` references stay in sync.
+5. Run `bin/ci` (`cargo fmt --check`, `bin/check-structure`, `bin/check-specs`,
+   `bin/check-package`, `cargo check`, `cargo clippy --all-targets`,
+   `cargo test`, `cargo test --doc`, `cargo doc --no-deps`) — all must be clean
+   before the module is considered done.

@@ -67,7 +67,7 @@
 //!
 //! - Chapter 6.2, Incident metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/06-02-incident-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/06-02-incident-metrics.md
 
 /// The arithmetic mean of a slice of per-incident durations, in minutes.
 ///

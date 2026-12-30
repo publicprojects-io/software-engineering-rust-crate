@@ -15,6 +15,10 @@ jobs:
       attestations: write
       contents: write
       id-token: write
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      crate_filename: ${{ steps.package.outputs.crate_filename }}
+      crate_sha256: ${{ steps.package.outputs.crate_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -22,8 +26,44 @@ jobs:
       - name: Install toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: taiki-e/install-action@9f5ff786ae9e3a15f00d4e062dca7a9634d0d333 # cargo-cyclonedx
-      - run: cargo test --all-targets --all-features
-      - run: cargo package --locked
+      - name: Verify release metadata and tag
+        id: metadata
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | python3 -c '
+          import json, sys
+          meta = json.load(sys.stdin)
+          print(next(p["version"] for p in meta["packages"] if p["name"] == "software-engineering"))
+          ')"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            bin/check-release-tag "${GITHUB_REF_NAME}"
+          else
+            bin/check-release-tag "v${version}"
+          fi
+      - name: Run contract checks and test suite
+        run: |
+          bin/check-structure
+          bin/check-specs
+          bin/check-package
+          cargo test --all-targets --all-features
+          cargo test --doc --all-features
+      - name: Package and compute digests
+        id: package
+        run: |
+          cargo package --locked
+          version="${{ steps.metadata.outputs.version }}"
+          crate_filename="software-engineering-${version}.crate"
+          crate_path="target/package/${crate_filename}"
+          test -f "${crate_path}"
+          crate_sha256="$(sha256sum "${crate_path}" | awk '{print $1}')"
+          echo "crate_filename=${crate_filename}" >> "${GITHUB_OUTPUT}"
+          echo "crate_sha256=${crate_sha256}" >> "${GITHUB_OUTPUT}"
+
+          # Verify the unpacked archive itself satisfies LICENSE links and CITATION.cff.
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "${tmp_dir}"' EXIT
+          tar -xzf "${crate_path}" -C "${tmp_dir}"
+          bin/check-package --dir "${tmp_dir}/software-engineering-${version}"
       - run: cargo cyclonedx --format json --all
       - name: Checksums
         run: |
@@ -33,12 +73,12 @@ jobs:
           done
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
-          subject-path: target/package/*.crate
+          subject-path: target/package/software-engineering-${{ steps.metadata.outputs.version }}.crate
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
-            target/package/*.crate
+            target/package/software-engineering-${{ steps.metadata.outputs.version }}.crate
             *.cdx.json
             SHA256SUMS
 
@@ -53,6 +93,91 @@ jobs:
           persist-credentials: false
       - name: Install toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo publish --locked
+      - name: Rebuild candidate archive and verify identity
+        run: |
+          version="${{ needs.artifacts.outputs.version }}"
+          crate_filename="${{ needs.artifacts.outputs.crate_filename }}"
+          expected_sha256="${{ needs.artifacts.outputs.crate_sha256 }}"
+          bin/check-release-tag "${GITHUB_REF_NAME}"
+          cargo package --locked
+          bin/check-release-tag "${GITHUB_REF_NAME}" \
+            --artifact "target/package/${crate_filename}" \
+            --expected-sha256 "${expected_sha256}"
+      - name: Publish to crates.io and verify registry checksum
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          RELEASE_VERSION: ${{ needs.artifacts.outputs.version }}
+          EXPECTED_SHA256: ${{ needs.artifacts.outputs.crate_sha256 }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          version = os.environ["RELEASE_VERSION"]
+          expected = os.environ["EXPECTED_SHA256"].lower()
+          index_url = "https://index.crates.io/so/ft/software-engineering"
+
+          def fetch_registry_checksum() -> str | None:
+              req = urllib.request.Request(
+                  index_url,
+                  headers={"User-Agent": "software-engineering-release-workflow"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      body = resp.read().decode("utf-8")
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 404:
+                      return None
+                  raise
+              for line in body.splitlines():
+                  if not line.strip():
+                      continue
+                  entry = json.loads(line)
+                  if entry.get("vers") == version:
+                      return str(entry.get("cksum", "")).lower()
+              return None
+
+          existing = fetch_registry_checksum()
+          if existing is not None:
+              if existing == expected:
+                  print(
+                      f"version {version} already published on crates.io with matching "
+                      f"SHA-256 {expected}; treating retry as idempotent success"
+                  )
+                  sys.exit(0)
+              print(
+                  f"ERROR: version {version} already exists on crates.io with SHA-256 "
+                  f"{existing}, expected {expected}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          subprocess.run(["cargo", "publish", "--locked"], check=True)
+
+          for attempt in range(1, 13):
+              published = fetch_registry_checksum()
+              if published is not None:
+                  if published == expected:
+                      print(
+                          f"verified crates.io checksum for {version}: {published}"
+                      )
+                      sys.exit(0)
+                  print(
+                      f"ERROR: published crates.io checksum {published} != expected {expected}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              print(f"waiting for crates.io index propagation (attempt {attempt}/12)...")
+              time.sleep(5)
+
+          print(
+              f"ERROR: timed out waiting for version {version} in crates.io sparse index",
+              file=sys.stderr,
+          )
+          sys.exit(1)
+          PY

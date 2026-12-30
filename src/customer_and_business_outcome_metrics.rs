@@ -73,7 +73,7 @@
 //!
 //! - Chapter 5.3, Customer and business outcome metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/05-03-customer-and-business-outcome-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/05-03-customer-and-business-outcome-metrics.md
 
 /// Net revenue retention: the percentage of a starting cohort's revenue
 /// retained after expansions, contractions, and churn — deliberately

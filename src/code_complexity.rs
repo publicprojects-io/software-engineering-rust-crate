@@ -57,13 +57,22 @@
 //! - `McCabe`, Thomas J., "A Complexity Measure," *IEEE Transactions on
 //!   Software Engineering* (1976).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-01-code-complexity-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-01-code-complexity-metrics.md
 
 /// `McCabe` cyclomatic complexity: independent paths through control flow.
 ///
-/// `edges - nodes + 2`, computed on the function's control-flow graph. A
+/// `edges - nodes + 2`, computed using a widened `i128` intermediate so
+/// representable results never overflow an intermediate subtraction. A
 /// straight-line function with no branches scores 1 (the minimum); each
 /// additional decision point (`if`, loop, `case` arm, and similar) adds one.
+///
+/// # Representable domain
+///
+/// Exact for all `(edges, nodes)` such that
+/// `i128::from(i64::MIN) <= i128::from(edges) - i128::from(nodes) + 2 <= i128::from(i64::MAX)`.
+/// Results outside `i64` wrap consistently across debug and release builds
+/// via two's-complement truncation; callers needing full-domain overflow
+/// detection should use [`checked_cyclomatic_complexity`].
 ///
 /// # Arguments
 ///
@@ -83,21 +92,84 @@
 ///
 /// // Straight-line function: 2 nodes, 1 edge -> complexity 1.
 /// assert_eq!(cyclomatic_complexity(1, 2), 1);
+/// // Intermediate subtraction `(-2) - i64::MAX` would overflow `i64`,
+/// // but the widened `i128` calculation preserves the exact result.
+/// assert_eq!(cyclomatic_complexity(-2, i64::MAX), -i64::MAX);
 /// ```
 #[must_use]
 pub fn cyclomatic_complexity(edges: i64, nodes: i64) -> i64 {
-    edges - nodes + 2
+    let wide = i128::from(edges) - i128::from(nodes) + 2;
+    // Callers within the documented i64 representable domain get an exact
+    // result without intermediate overflow; callers needing checked overflow
+    // use `checked_cyclomatic_complexity`.
+    #[allow(clippy::cast_possible_truncation)]
+    let narrowed = wide as i64;
+    narrowed
+}
+
+/// Checked `McCabe` cyclomatic complexity: computes `edges - nodes + 2` in
+/// widened `i128` arithmetic and returns `None` if the result cannot be
+/// represented as an `i64`.
+///
+/// Prefer this over [`cyclomatic_complexity`] whenever `edges` and `nodes`
+/// may span the full `i64` domain and out-of-range results must be
+/// rejected explicitly.
+///
+/// # Arguments
+///
+/// * `edges` — number of edges in the control-flow graph.
+/// * `nodes` — number of nodes in the control-flow graph.
+///
+/// # Returns
+///
+/// `Some(edges - nodes + 2)` when the exact mathematical value fits in
+/// `i64`, or `None` if it falls below `i64::MIN` or above `i64::MAX`.
+///
+/// # Examples
+///
+/// ```rust
+/// use software_engineering::code_complexity::checked_cyclomatic_complexity;
+///
+/// assert_eq!(checked_cyclomatic_complexity(1, 2), Some(1));
+/// assert_eq!(checked_cyclomatic_complexity(0, 2), Some(0));
+/// assert_eq!(checked_cyclomatic_complexity(i64::MAX, 2), Some(i64::MAX));
+/// assert_eq!(checked_cyclomatic_complexity(i64::MAX, 1), None);
+/// assert_eq!(checked_cyclomatic_complexity(i64::MIN, 2), Some(i64::MIN));
+/// assert_eq!(checked_cyclomatic_complexity(i64::MIN, 3), None);
+/// ```
+#[must_use]
+pub fn checked_cyclomatic_complexity(edges: i64, nodes: i64) -> Option<i64> {
+    let wide = i128::from(edges) - i128::from(nodes) + 2;
+    i64::try_from(wide).ok()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        // Checked and scalar complexity agree with exact i128 arithmetic
+        // across the entire i64 domain.
+        #[test]
+        fn complexity_matches_widened_i128_arithmetic(edges in any::<i64>(), nodes in any::<i64>()) {
+            let wide = i128::from(edges) - i128::from(nodes) + 2;
+            let checked = checked_cyclomatic_complexity(edges, nodes);
+            if let Ok(exact) = i64::try_from(wide) {
+                prop_assert_eq!(checked, Some(exact));
+                prop_assert_eq!(cyclomatic_complexity(edges, nodes), exact);
+            } else {
+                prop_assert_eq!(checked, None);
+            }
+        }
+    }
 
     // "each `if`, loop, and branch adds to the count" — a straight-line
     // function (no branches) has McCabe's documented minimum score of 1.
     #[test]
     fn straight_line_function_has_complexity_one() {
         assert_eq!(cyclomatic_complexity(1, 2), 1);
+        assert_eq!(checked_cyclomatic_complexity(1, 2), Some(1));
     }
 
     // Adding one decision point (one `if`) adds exactly one independent
@@ -105,6 +177,7 @@ mod tests {
     #[test]
     fn single_if_branch_adds_one_independent_path() {
         assert_eq!(cyclomatic_complexity(3, 3), 2);
+        assert_eq!(checked_cyclomatic_complexity(3, 3), Some(2));
     }
 
     // "a single transaction-validation function with a cyclomatic
@@ -115,5 +188,30 @@ mod tests {
         let simple = cyclomatic_complexity(1, 2);
         let complex = cyclomatic_complexity(21, 12); // 11 decision points
         assert!(complex > simple * 10);
+    }
+
+    // Boundary values across both debug and release builds: zero, largest and
+    // smallest representable i64 results, intermediate-overflow avoidance,
+    // and first unrepresentable cases on the checked path.
+    #[test]
+    fn complexity_integer_boundaries_and_checked_overflow() {
+        assert_eq!(cyclomatic_complexity(0, 2), 0);
+        assert_eq!(checked_cyclomatic_complexity(0, 2), Some(0));
+
+        assert_eq!(cyclomatic_complexity(i64::MAX, 2), i64::MAX);
+        assert_eq!(checked_cyclomatic_complexity(i64::MAX, 2), Some(i64::MAX));
+        assert_eq!(checked_cyclomatic_complexity(i64::MAX, 1), None);
+
+        assert_eq!(cyclomatic_complexity(i64::MIN, 2), i64::MIN);
+        assert_eq!(checked_cyclomatic_complexity(i64::MIN, 2), Some(i64::MIN));
+        assert_eq!(checked_cyclomatic_complexity(i64::MIN, 3), None);
+
+        // Intermediate subtraction `(-2) - i64::MAX` overflows i64, yet the
+        // final value `-i64::MAX` (`i64::MIN + 1`) is representable.
+        assert_eq!(cyclomatic_complexity(-2, i64::MAX), i64::MIN + 1);
+        assert_eq!(
+            checked_cyclomatic_complexity(-2, i64::MAX),
+            Some(i64::MIN + 1)
+        );
     }
 }

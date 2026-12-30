@@ -68,7 +68,7 @@
 //! - Little, John D. C. "A Proof for the Queuing Formula: L = λW." *Operations
 //!   Research*, 1961.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/02-07-queueing-theory.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-07-queueing-theory.md
 
 /// Utilization: arrival rate divided by service rate for a shared,
 /// capacity-constrained resource.
@@ -154,5 +154,13 @@ mod tests {
         assert!(!is_queue_stable(1.0));
         let overloaded = utilization(11.0, 10.0).unwrap();
         assert!(!is_queue_stable(overloaded));
+    }
+
+    #[test]
+    fn zero_arrival_rate_yields_zero_utilization_and_stable_queue() {
+        let idle = utilization(0.0, 10.0).unwrap();
+        assert!((idle - 0.0).abs() < 1e-9);
+        assert!(is_queue_stable(idle));
+        assert!(is_queue_stable(0.999_999));
     }
 }

@@ -49,7 +49,10 @@
 //! For currency-checked accounting, use [`rusty_money::Money`] directly
 //! rather than through a wrapper this crate provides — its own `add`/`div`
 //! already return `Result`, rejecting cost components quoted in different
-//! currencies instead of silently treating them as the same unit:
+//! currencies instead of silently treating them as the same unit. In a
+//! consumer crate, either add `rusty-money = "0.5"` to your `Cargo.toml`
+//! or import the crate-root re-export
+//! `software_engineering::rusty_money::{Money, iso}`:
 //!
 //! ```rust
 //! use rusty_money::{Money, iso};
@@ -87,7 +90,7 @@
 //! - Chapter 5.4, Cost and unit economics of engineering.
 //! - `FinOps` Foundation, *`FinOps` Framework*.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/05-04-cost-and-unit-economics-of-engineering.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/05-04-cost-and-unit-economics-of-engineering.md
 
 /// The sum of engineering's three distinct cost components.
 ///
@@ -180,5 +183,11 @@ mod tests {
     #[test]
     fn unit_cost_is_none_for_zero_units() {
         assert_eq!(unit_cost(1.0, 0.0), None);
+    }
+
+    #[test]
+    fn zero_total_cost_yields_zero_unit_cost() {
+        assert!((total_engineering_cost(0.0, 0.0, 0.0) - 0.0).abs() < 1e-9);
+        assert!((unit_cost(0.0, 100.0).unwrap() - 0.0).abs() < 1e-9);
     }
 }

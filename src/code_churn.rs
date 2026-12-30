@@ -73,7 +73,7 @@
 //! - Nagappan, Nachiappan, and Thomas Ball, "Use of Relative Code Churn
 //!   Measures to Predict System Defect Density," *ICSE* (2005).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-03-code-churn-and-hotspot-analysis.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-03-code-churn-and-hotspot-analysis.md
 
 /// Code churn: lines added + lines modified + lines deleted over a window.
 ///

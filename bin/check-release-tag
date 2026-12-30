@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Verify release tag, Cargo.toml metadata, CHANGELOG.md, CITATION.cff, and optional archive SHA-256.
+
+Usage:
+  bin/check-release-tag <tag> [--artifact <path> --expected-sha256 <hex>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def cargo_package_version() -> str:
+    proc = subprocess.run(
+        ["cargo", "metadata", "--no-deps", "--format-version", "1"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    meta = json.loads(proc.stdout)
+    for pkg in meta.get("packages", []):
+        if pkg.get("name") == "software-engineering":
+            return str(pkg["version"])
+    raise RuntimeError("package 'software-engineering' not found in cargo metadata")
+
+
+def check_changelog(version: str) -> None:
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    pattern = re.compile(rf"^## \[{re.escape(version)}\](?:\s*-\s*\d{{4}}-\d{{2}}-\d{{2}})?$", re.M)
+    match = pattern.search(text)
+    if not match:
+        raise ValueError(f"CHANGELOG.md does not contain a release section for [{version}]")
+    after = text[match.end() :]
+    next_heading = re.search(r"^## \[", after, flags=re.M)
+    body = after[: next_heading.start()] if next_heading else after
+    if not body.strip():
+        raise ValueError(f"CHANGELOG.md section [{version}] is empty")
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag", help="Release git tag name (expected format: vX.Y.Z)")
+    parser.add_argument("--artifact", type=pathlib.Path, default=None, help="Path to packaged .crate artifact")
+    parser.add_argument("--expected-sha256", default=None, help="Expected hex SHA-256 digest of --artifact")
+    args = parser.parse_args()
+
+    version = cargo_package_version()
+    expected_tag = f"v{version}"
+    if args.tag != expected_tag:
+        print(
+            f"release tag mismatch: tag '{args.tag}' does not match Cargo.toml version '{version}' "
+            f"(expected '{expected_tag}')",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        check_changelog(version)
+    except ValueError as exc:
+        print(f"release changelog check failed: {exc}", file=sys.stderr)
+        return 1
+
+    if args.artifact is not None or args.expected_sha256 is not None:
+        if args.artifact is None or args.expected_sha256 is None:
+            print("both --artifact and --expected-sha256 must be provided together", file=sys.stderr)
+            return 1
+        if not args.artifact.is_file():
+            print(f"artifact not found: {args.artifact}", file=sys.stderr)
+            return 1
+        actual = sha256_file(args.artifact)
+        if actual != args.expected_sha256.lower():
+            print(
+                f"archive SHA-256 mismatch for {args.artifact.name}: "
+                f"actual {actual} != expected {args.expected_sha256.lower()}",
+                file=sys.stderr,
+            )
+            return 1
+
+    print(f"release tag check passed: tag={args.tag} version={version}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

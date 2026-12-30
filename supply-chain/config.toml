@@ -5,7 +5,7 @@
 version = "0.10"
 
 [policy.software-engineering]
-audit-as-crates-io = true
+audit-as-crates-io = false
 
 [[exemptions.aho-corasick]]
 version = "1.1.5"
@@ -16,12 +16,14 @@ version = "0.1.6"
 criteria = "safe-to-run"
 
 [[exemptions.anstyle]]
-version = "1.0.14"
+version = "1.0.15"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency updated in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.arrayvec]]
-version = "0.7.8"
+version = "0.7.9"
 criteria = "safe-to-deploy"
+notes = "Patch update of transitive runtime dependency (rust_decimal -> arrayvec) in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.autocfg]]
 version = "1.5.1"
@@ -52,8 +54,9 @@ version = "3.20.4"
 criteria = "safe-to-run"
 
 [[exemptions.bytes]]
-version = "1.12.1"
+version = "1.12.2"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.cast]]
 version = "0.3.0"
@@ -84,12 +87,14 @@ version = "0.2.2"
 criteria = "safe-to-run"
 
 [[exemptions.clap]]
-version = "4.6.8"
+version = "4.6.10"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.clap_builder]]
-version = "4.6.7"
+version = "4.6.10"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.clap_lex]]
 version = "1.1.2"
@@ -168,8 +173,9 @@ version = "2.7.1"
 criteria = "safe-to-run"
 
 [[exemptions.hashbrown]]
-version = "0.17.1"
+version = "0.17.2"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.indexmap]]
 version = "2.14.2"
@@ -196,8 +202,9 @@ version = "0.12.1"
 criteria = "safe-to-run"
 
 [[exemptions.memchr]]
-version = "2.8.3"
+version = "2.8.4"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.num-traits]]
 version = "0.2.19"
@@ -212,8 +219,9 @@ version = "11.1.5"
 criteria = "safe-to-run"
 
 [[exemptions.pin-project-lite]]
-version = "0.2.17"
+version = "0.2.19"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.plotters]]
 version = "0.3.7"
@@ -272,16 +280,19 @@ version = "1.13.0"
 criteria = "safe-to-run"
 
 [[exemptions.regex]]
-version = "1.13.1"
+version = "1.13.2"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency (criterion/proptest) patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.regex-automata]]
-version = "0.4.18"
+version = "0.4.19"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency (regex) patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.regex-syntax]]
-version = "0.8.11"
+version = "0.8.12"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency (regex) patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.rust_decimal]]
 version = "1.43.0"
@@ -320,16 +331,13 @@ version = "1.0.229"
 criteria = "safe-to-run"
 
 [[exemptions.serde_json]]
-version = "1.0.154"
+version = "1.0.156"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.slab]]
 version = "0.4.12"
 criteria = "safe-to-run"
-
-[[exemptions.software-engineering]]
-version = "1.1.1"
-criteria = "safe-to-deploy"
 
 [[exemptions.syn]]
 version = "2.0.119"
@@ -352,12 +360,14 @@ version = "1.1.3+spec-1.1.0"
 criteria = "safe-to-run"
 
 [[exemptions.toml_edit]]
-version = "0.25.19+spec-1.1.0"
+version = "0.25.21+spec-1.1.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.toml_parser]]
-version = "1.1.5+spec-1.1.0"
+version = "1.1.7+spec-1.1.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.unarray]]
 version = "0.1.4"
@@ -372,8 +382,9 @@ version = "0.2.1"
 criteria = "safe-to-run"
 
 [[exemptions.walkdir]]
-version = "2.5.0"
+version = "2.5.1"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.wasm-bindgen]]
 version = "0.2.130"
@@ -412,12 +423,14 @@ version = "1.0.5"
 criteria = "safe-to-run"
 
 [[exemptions.zerocopy]]
-version = "0.8.63"
+version = "0.8.66"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.zerocopy-derive]]
-version = "0.8.63"
+version = "0.8.66"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.zmij]]
 version = "1.0.23"

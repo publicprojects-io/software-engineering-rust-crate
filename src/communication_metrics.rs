@@ -76,7 +76,7 @@
 //! - Forsgren, Storey, Maddila, Zimmermann, Houck, and Butler, "The SPACE of
 //!   Developer Productivity," *ACM Queue* (2021).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-05-communication-and-collaboration-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-05-communication-and-collaboration-metrics.md
 
 /// Time from a cross-team dependency being raised to being resolved: a
 /// shared-library update, an API change request, a coordinated release,

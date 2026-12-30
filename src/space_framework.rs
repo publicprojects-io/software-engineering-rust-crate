@@ -76,7 +76,7 @@
 //! - Forsgren, Storey, Maddila, Zimmermann, Houck, and Butler, "The SPACE of
 //!   Developer Productivity," *ACM Queue* (2021).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-01-the-space-framework.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-01-the-space-framework.md
 
 /// One of the five SPACE dimensions.
 ///

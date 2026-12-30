@@ -60,7 +60,9 @@
 //! rejecting a benefit and cost quoted in different currencies (USD
 //! against EUR, say) instead of silently treating them as the same unit,
 //! and [`rusty_money::Money::to_f64_lossy`] converts the net benefit and
-//! cost into the same plain proportion [`roi`] returns:
+//! cost into the same plain proportion [`roi`] returns. In a consumer
+//! crate, either add `rusty-money = "0.5"` to your `Cargo.toml` or import
+//! the crate-root re-export `software_engineering::rusty_money::{Money, iso}`:
 //!
 //! ```rust
 //! use rusty_money::{Money, iso};
@@ -102,7 +104,7 @@
 //!
 //! - Chapter 5.5, Return on investment for engineering initiatives.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/05-05-return-on-investment-for-engineering-initiatives.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/05-05-return-on-investment-for-engineering-initiatives.md
 
 /// Return on investment: net benefit as a proportion of cost.
 ///
@@ -211,5 +213,14 @@ mod tests {
     #[test]
     fn roi_range_is_none_for_zero_cost() {
         assert_eq!(roi_range(1.0, 2.0, 0.0), None);
+    }
+
+    #[test]
+    fn roi_can_be_negative_when_cost_exceeds_benefit() {
+        let negative = roi(50_000.0, 100_000.0).unwrap();
+        assert!((negative - (-0.5)).abs() < 1e-9);
+        let (low, high) = roi_range(50_000.0, 100_000.0, 100_000.0).unwrap();
+        assert!((low - (-0.5)).abs() < 1e-9);
+        assert!((high - 0.0).abs() < 1e-9);
     }
 }

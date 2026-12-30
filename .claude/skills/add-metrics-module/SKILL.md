@@ -17,7 +17,8 @@ recurring task of adding a module.
 
 1. **Find the source chapter.** Locate it in the sibling
    `software-engineering-metrics` repository's
-   `locales/en-001/chapters/` directory — filename pattern
+   `locales/en-001/topics/` directory (verified at commit
+   `f422155d234adf15cf233b42185dada9a1c186cd`) — filename pattern
    `<NN>-<NN>-<slug>.md`. Read it in full. These chapters are prose-only:
    there is no literal formula to copy. Identify the 1–4 concrete
    quantities the chapter's recommendations imply (a rate, a percentage,
@@ -65,13 +66,12 @@ recurring task of adding a module.
      its themed doc-comment module index.
    - Add the module to `README.md`'s "Module index by theme" section,
      matching the theme grouping already used there.
-   - Regenerate its `spec/<name>.md` from the new module's rustdoc
-     (extract `## Formula`, `## Sources`, and each public function's
-     signature + one-line summary — see `spec/README.md` for the exact
-     shape) and add it to `spec/README.md`'s theme list.
-   - Add the module to `llms.txt`'s matching theme section, and add its
-     entry (name, title, description, chapter, source_chapter_path,
-     spec, source, functions) to `llms.json`.
+   - Run `bin/sync-specs --write` to deterministically regenerate
+     `spec/<name>.md`, `llms.json`, and `API.md` from `src/*.rs` (extracting
+     `## Formula`, `## Sources`, constants, enum variants, function signatures,
+     and complete summaries — see `spec/README.md`).
+   - Add the module to `spec/README.md`'s and `llms.txt`'s matching theme
+     sections.
 
 6. **Validate — all four must be clean:**
    ```sh

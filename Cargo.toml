@@ -2,7 +2,7 @@
 name = "software-engineering"
 version = "1.1.2"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 description = "Software engineering metrics models, structs, calculations, and examples."
 readme = "README.md"
@@ -11,25 +11,30 @@ license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR 
 keywords = ["software", "engineering", "metrics", "devops", "analytics"]
 categories = ["science", "data-structures", "development-tools"]
 include = [
-    "src/**/*",
-    "examples/**/*",
-    "benches/**/*",
-    "API.md",
-    "ARCHITECTURE.md",
-    "BENCHMARKS.md",
-    "CHANGELOG.md",
-    "COMPARE.md",
-    "COVERAGE.md",
-    "DEPENDENCIES.md",
-    "FAQ.md",
-    "GETTING_STARTED.md",
-    "GLOSSARY.md",
-    "LICENSE.md",
-    "README.md",
-    "ROADMAP.md",
-    "SECURITY.md",
-    "spec/**/*",
-    "STABILITY.md",
+    "/src/**/*",
+    "/examples/**/*",
+    "/benches/**/*",
+    "/spec/**/*",
+    "/LICENSES/**/*",
+    "/AGENTS.md",
+    "/API.md",
+    "/ARCHITECTURE.md",
+    "/BENCHMARKS.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/COMPARE.md",
+    "/COVERAGE.md",
+    "/DEPENDENCIES.md",
+    "/FAQ.md",
+    "/GETTING_STARTED.md",
+    "/GLOSSARY.md",
+    "/LICENSE.md",
+    "/llms.json",
+    "/llms.txt",
+    "/README.md",
+    "/ROADMAP.md",
+    "/SECURITY.md",
+    "/STABILITY.md",
 ]
 
 [package.metadata.docs.rs]
@@ -41,7 +46,7 @@ rusty-money = "0.5"
 
 [dev-dependencies]
 criterion = "0.7"
-proptest = "1.11"
+proptest = "1.12"
 
 [[bench]]
 name = "metrics"

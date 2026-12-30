@@ -15,7 +15,7 @@ Read `AGENTS.md` and `spec/` first; the spec is the source of truth. Layout: one
 
 ```sh
 make ci                                    # runs bin/ci: fmt, clippy, tests + doctests, rustdoc
-make ci-minimum-supported-rust-version   # check and test on the MSRV (1.98) and the next minor
+make ci-minimum-supported-rust-version   # check and test on the MSRV (1.99) and the next minor
 make test-coverage                              # enforce 100% region/function/line coverage
 make test-benchmarks                            # run the Criterion benchmark groups
 ```

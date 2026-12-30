@@ -76,7 +76,7 @@
 //! - The "bus factor" (or "truck factor") is a widely used, informally
 //!   named industry concept for knowledge-concentration risk.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-06-documentation-and-knowledge-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-06-documentation-and-knowledge-metrics.md
 
 /// The bus factor: the minimum number of people whose combined knowledge
 /// share meets or exceeds `critical_threshold_percent` (commonly `50.0`).
@@ -86,6 +86,13 @@
 /// takes to reach the threshold. A low result means knowledge is
 /// dangerously concentrated in a few people; a high result means it is
 /// spread widely.
+///
+/// # Complexity and allocations
+///
+/// Allocates an `O(n)` temporary `Vec<f64>` copy of
+/// `knowledge_shares_percent` (leaving the caller's slice unmodified) and
+/// sorts it in `O(n log n)` worst-case time before scanning linearly to the
+/// threshold.
 ///
 /// # Arguments
 ///
@@ -205,5 +212,25 @@ mod tests {
     #[test]
     fn a_high_bus_factor_is_not_flagged_as_at_risk() {
         assert!(!is_bus_factor_at_risk(3, 2));
+    }
+
+    #[test]
+    fn bus_factor_handles_unsorted_inputs_exact_threshold_and_equal_risk_boundary() {
+        // Unsorted shares must yield the same result as descending order
+        // without mutating caller input.
+        let unsorted = [5.0, 15.0, 60.0, 20.0];
+        assert_eq!(bus_factor(&unsorted, 50.0), Some(1));
+        assert_eq!(bus_factor(&unsorted, 80.0), Some(2));
+        // Exact threshold match on the last element.
+        assert_eq!(bus_factor(&[25.0, 25.0], 50.0), Some(2));
+        // Single contributor meeting threshold.
+        assert_eq!(bus_factor(&[50.0], 50.0), Some(1));
+        // Equal to minimum_safe_bus_factor is still at risk (`<=`).
+        assert!(is_bus_factor_at_risk(2, 2));
+    }
+
+    #[test]
+    fn bus_factor_does_not_panic_on_nan_inputs() {
+        let _ = bus_factor(&[f64::NAN, 60.0, 40.0], 50.0);
     }
 }

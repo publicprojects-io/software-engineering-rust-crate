@@ -66,7 +66,7 @@
 //!
 //! - Chapter 2.9, Pull request and code review metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/02-09-pull-request-and-code-review-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-09-pull-request-and-code-review-metrics.md
 
 /// Time to first review: the interval from a pull request being opened to a
 /// reviewer's first substantive comment or approval.

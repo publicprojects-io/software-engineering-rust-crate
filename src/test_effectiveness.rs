@@ -81,7 +81,7 @@
 //!   of Mutation Testing," *IEEE Transactions on Software Engineering*
 //!   (2011).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/04-02-test-coverage-and-test-effectiveness.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/04-02-test-coverage-and-test-effectiveness.md
 
 /// Test coverage as a percentage: covered lines (or branches) / total × 100.
 ///

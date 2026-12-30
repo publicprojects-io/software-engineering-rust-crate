@@ -69,7 +69,7 @@
 //! - *Capability Maturity Model Integration (CMMI)*, Software Engineering
 //!   Institute (structural inspiration).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/08-04-maturity-model-for-engineering-metrics-programs.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/08-04-maturity-model-for-engineering-metrics-programs.md
 
 /// One of the five maturity-model dimensions, in the chapter's own order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -124,6 +124,9 @@ pub fn minimum_maturity_level(scores: &[u8]) -> Option<u8> {
 /// the *overall* score. Kept here so callers can compute it alongside
 /// [`minimum_maturity_level`] and see the gap between the two.
 ///
+/// Uses a widened `u128` accumulator internally so arbitrarily long slices
+/// of `u8` scores never overflow during summation.
+///
 /// # Arguments
 ///
 /// * `scores` — one maturity level per dimension assessed.
@@ -146,17 +149,35 @@ pub fn average_maturity_level(scores: &[u8]) -> Option<f64> {
     if scores.is_empty() {
         return None;
     }
-    let sum: u32 = scores.iter().map(|&level| u32::from(level)).sum();
-    // Maturity levels are always small integers (1..=5), so this cast is
-    // always exact.
+    let sum: u128 = scores.iter().map(|&level| u128::from(level)).sum();
+    // Widened u128 accumulation prevents integer overflow for arbitrarily
+    // large slices; typical maturity inputs are small and convert cleanly.
+    #[allow(clippy::cast_precision_loss)]
+    let total = sum as f64;
     #[allow(clippy::cast_precision_loss)]
     let count = scores.len() as f64;
-    Some(f64::from(sum) / count)
+    Some(total / count)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        // The honest minimum is always less than or equal to the arithmetic
+        // mean, and never exceeds the maximum score in any non-empty slice.
+        #[test]
+        fn minimum_never_exceeds_average_for_non_empty_scores(
+            scores in prop::collection::vec(any::<u8>(), 1..128),
+        ) {
+            let min = minimum_maturity_level(&scores).unwrap();
+            let avg = average_maturity_level(&scores).unwrap();
+            let max = *scores.iter().max().unwrap();
+            prop_assert!(f64::from(min) <= avg + 1e-9);
+            prop_assert!(avg <= f64::from(max) + 1e-9);
+        }
+    }
 
     #[test]
     fn minimum_maturity_level_is_none_for_empty_scores() {
@@ -189,5 +210,16 @@ mod tests {
         let average = average_maturity_level(&scores).unwrap();
         assert_eq!(minimum, 3);
         assert!((average - 3.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn extreme_u8_boundary_scores_average_without_overflow() {
+        let zeros = [0_u8; 64];
+        assert_eq!(minimum_maturity_level(&zeros), Some(0));
+        assert!((average_maturity_level(&zeros).unwrap() - 0.0).abs() < 1e-9);
+
+        let maxes = [u8::MAX; 1024];
+        assert_eq!(minimum_maturity_level(&maxes), Some(u8::MAX));
+        assert!((average_maturity_level(&maxes).unwrap() - f64::from(u8::MAX)).abs() < 1e-9);
     }
 }

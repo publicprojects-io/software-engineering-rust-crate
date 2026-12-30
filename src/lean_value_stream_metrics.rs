@@ -67,7 +67,7 @@
 //! - Ohno, Taiichi. *Toyota Production System: Beyond Large-Scale
 //!   Production*. Productivity Press, 1988.
 //!
-//! Topic doc: 02-08-lean-value-stream-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-08-lean-value-stream-metrics.md
 
 /// Percent complete and accurate (%C/A): the share of a stage's output that
 /// a downstream team can use without rework.

@@ -3,12 +3,20 @@
 //! The **DORA metrics** come from the DevOps Research and Assessment
 //! programme, later published as the book *Accelerate*, which surveyed tens
 //! of thousands of engineering professionals to find which delivery
-//! practices correlate with organizational performance. Four metrics, paired
-//! two and two: **deployment frequency** and **lead time for changes**
-//! measure speed; **change failure rate** and **failed deployment recovery
-//! time** measure stability. The framework's central finding is that elite
+//! practices correlate with organizational performance. This module
+//! implements the **four-metric DORA model** from Chapter 2.10, paired two
+//! and two: **deployment frequency** and **lead time for changes** measure
+//! speed; **change failure rate** and **failed deployment recovery time**
+//! measure stability. The framework's central finding is that elite
 //! performers are fast and stable simultaneously — speed and safety do not
 //! trade off against each other the way intuition suggests.
+//!
+//! **Model edition and scope note:** DORA's current five-metric guide
+//! (<https://dora.dev/guides/dora-metrics/>) adds a fifth stability metric,
+//! **deployment rework rate** (the percentage of deployments that were
+//! unplanned redeployments to address a user-facing defect). This module
+//! implements the four-metric Chapter 2.10 model only and does not expose a
+//! deployment rework rate function.
 //!
 //! ## Formula
 //!
@@ -21,10 +29,13 @@
 //!
 //! ## Why it matters
 //!
-//! DORA measures the pipeline, not the value flowing through it: a team can
-//! post excellent DORA numbers while its actual output has quietly drifted
-//! toward rework, a gap this book's Flow Framework chapters are built to
-//! surface and DORA cannot see. Used within that bounded scope, DORA gives
+//! DORA measures the pipeline, not the product value flowing through it:
+//! under the four-metric Chapter 2.10 model implemented here, a team can
+//! post strong delivery numbers while its actual output has quietly drifted
+//! toward rework — a gap that DORA's newer fifth metric (deployment rework
+//! rate) begins to address for unplanned redeployments and that this book's
+//! Flow Framework chapters surface across all work types (features,
+//! defects, risk, and debt). Used within that bounded scope, DORA gives
 //! large organizations a consistent, comparable measure of pipeline
 //! mechanics across many teams — genuinely valuable for prioritizing
 //! platform investment, provided all four metrics are reported together and
@@ -58,9 +69,10 @@
 //!
 //! ## Pitfalls
 //!
-//! - **Treating DORA as the whole picture of delivery health** — it is
-//!   silent on what kind of value is being delivered; pair it with flow
-//!   distribution.
+//! - **Treating the four-metric DORA model as the whole picture of delivery
+//!   health** — it omits DORA's newer fifth metric (deployment rework rate)
+//!   and does not distinguish what kind of value is being delivered; pair
+//!   it with flow distribution.
 //! - **Reporting only the speed half** — defeats the framework's central
 //!   finding that speed and stability move together in high performers.
 //! - **Using DORA metrics in individual performance reviews** — breaks the
@@ -73,11 +85,14 @@
 //!
 //! ## Sources
 //!
-//! - Chapter 2.10, The DORA metrics framework.
+//! - Chapter 2.10, The DORA metrics framework (four-metric model).
 //! - Forsgren, Nicole, Jez Humble, and Gene Kim, *Accelerate: The Science of
 //!   Lean Software and DevOps* (2018).
+//! - DORA, *DORA's software delivery metrics* guide
+//!   (<https://dora.dev/guides/dora-metrics/>; current five-metric edition
+//!   adds deployment rework rate).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/02-10-the-dora-metrics-framework.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/02-10-the-dora-metrics-framework.md
 
 /// Change failure rate: the percentage of deployments that caused a failure
 /// requiring remediation, a rollback, a hotfix, or an incident.
@@ -259,5 +274,14 @@ mod tests {
     fn recovery_time_starts_at_detection_not_deploy() {
         let recovery = failed_deployment_recovery_time_hours(10.0, 11.5);
         assert!((recovery - 1.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn dora_zero_and_boundary_cases() {
+        assert!((change_failure_rate_percent(0.0, 100.0).unwrap() - 0.0).abs() < 1e-9);
+        assert!((change_failure_rate_percent(100.0, 100.0).unwrap() - 100.0).abs() < 1e-9);
+        assert!((deployment_frequency_per_day(0.0, 7.0).unwrap() - 0.0).abs() < 1e-9);
+        assert!((lead_time_for_changes_hours(5.0, 5.0) - 0.0).abs() < 1e-9);
+        assert!((failed_deployment_recovery_time_hours(10.0, 10.0) - 0.0).abs() < 1e-9);
     }
 }

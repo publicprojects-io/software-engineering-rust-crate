@@ -27,7 +27,7 @@
 - [queueing_theory](spec/queueing_theory.md): utilization and queue stability
 - [lean_value_stream_metrics](spec/lean_value_stream_metrics.md): percent complete and accurate, rolled throughput yield, takt time
 - [pull_request_metrics](spec/pull_request_metrics.md): time to first review, reviewer load concentration
-- [dora_metrics](spec/dora_metrics.md): deployment frequency, lead time for changes, change failure rate, recovery time
+- [dora_metrics](spec/dora_metrics.md): four-metric Chapter 2.10 DORA model — deployment frequency, lead time for changes, change failure rate, recovery time (excludes DORA's newer fifth metric, deployment rework rate)
 
 ## Modules — developer experience
 
@@ -47,7 +47,7 @@ All five SPACE dimensions (chapter 3.1) have their own dedicated module:
 - [code_churn](spec/code_churn.md): code churn, hotspot score
 - [technical_debt](spec/technical_debt.md): debt carrying cost, with a direct rusty_money::Money usage example
 - [static_analysis_metrics](spec/static_analysis_metrics.md): findings per KLOC, severity-weighted finding score
-- [documentation_and_knowledge_metrics](spec/documentation_and_knowledge_metrics.md): bus factor, documentation coverage
+- [documentation_and_knowledge_metrics](spec/documentation_and_knowledge_metrics.md): bus factor and bus-factor risk check
 
 ## Modules — product and business
 

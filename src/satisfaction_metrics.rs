@@ -68,7 +68,7 @@
 //!
 //! - Chapter 3.2, Satisfaction and well-being metrics.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-02-satisfaction-and-well-being-metrics.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-02-satisfaction-and-well-being-metrics.md
 
 /// Employee-satisfaction Net Promoter-style score: the percentage of
 /// promoters minus the percentage of detractors among survey

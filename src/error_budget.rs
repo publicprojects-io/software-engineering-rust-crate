@@ -12,8 +12,11 @@
 //!
 //! ```text
 //! Error budget (minutes) = (100 − SLO%) / 100 × period days × 24 × 60
-//! Burn rate               = actual downtime / error budget
-//! Budget exhausted         when burn rate ≥ 1.0
+//! Budget spent fraction   = actual downtime / error budget
+//!   (returned by `error_budget_burn_rate`; a full-period consumption ratio,
+//!    NOT an observation-window burn multiplier)
+//! Windowed burn multiplier = budget spent fraction × (SLO period / observation window)
+//! Budget exhausted         when budget spent fraction ≥ 1.0
 //! ```
 //!
 //! ## Why it matters
@@ -31,7 +34,11 @@
 //! ## Example
 //!
 //! The chapter's own worked example: a 99.9% availability target over 30
-//! days permits roughly 43 minutes of allowed downtime.
+//! days (720 hours) permits 43.2 minutes (roughly 43 minutes) of allowed
+//! downtime. Notice the critical distinction between **fraction of the
+//! full-period budget spent** (returned by [`error_budget_burn_rate`]) and
+//! an **observation-window burn-rate multiplier** as defined in the Google
+//! SRE Workbook:
 //!
 //! ```rust
 //! use software_engineering::error_budget::{
@@ -41,10 +48,20 @@
 //! let budget = error_budget_minutes(99.9, 30.0);
 //! assert!((budget - 43.2).abs() < 1e-9);
 //!
-//! // 20 minutes of actual downtime against a ~43-minute budget: not exhausted.
-//! let burn_rate = error_budget_burn_rate(20.0, budget).unwrap();
-//! assert!(burn_rate < 1.0);
-//! assert!(!is_error_budget_exhausted(20.0, budget).unwrap());
+//! // 2.16 minutes of downtime against a 43.2-minute 30-day budget is 0.05
+//! // (5% of the full 30-day error budget spent).
+//! let spent_fraction = error_budget_burn_rate(2.16, budget).unwrap();
+//! assert!((spent_fraction - 0.05).abs() < 1e-9);
+//! assert!(!is_error_budget_exhausted(2.16, budget).unwrap());
+//!
+//! // If those 2.16 minutes of downtime occurred inside a single 1-hour
+//! // observation window of a 30-day (720-hour) SLO period, the Google SRE
+//! // Workbook hourly burn multiplier is 36× — not 0.05×:
+//! let slo_period_hours = 30.0 * 24.0;
+//! let observation_window_hours = 1.0;
+//! let hourly_burn_multiplier =
+//!     spent_fraction * (slo_period_hours / observation_window_hours);
+//! assert!((hourly_burn_multiplier - 36.0).abs() < 1e-9);
 //! ```
 //!
 //! ## Pitfalls
@@ -60,11 +77,19 @@
 //! - **Reviewing SLOs only by inertia**, never against evidence of actual
 //!   achieved reliability or changed user expectations.
 //!
+//! - **Confusing full-period budget consumption with an observation-window
+//!   burn-rate multiplier** — spending 5% (`0.05`) of a 30-day budget in one
+//!   hour is a `36×` burn rate that exhausts the entire monthly budget in
+//!   20 hours; scale by `slo_period / observation_window` before wiring an
+//!   alerting threshold.
+//!
 //! ## Sources
 //!
 //! - Chapter 6.1, SLIs, SLOs, and error budgets.
+//! - Google SRE Workbook, "Alerting on SLOs"
+//!   (<https://sre.google/workbook/alerting-on-slos/>).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/06-01-slis-slos-and-error-budgets.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/06-01-slis-slos-and-error-budgets.md
 
 /// The allowed downtime, in minutes, implied by an availability SLO over a
 /// given period.
@@ -94,26 +119,42 @@ pub fn error_budget_minutes(slo_percent: f64, period_days: f64) -> f64 {
     (100.0 - slo_percent) / 100.0 * period_days * 24.0 * 60.0
 }
 
-/// How much of the error budget has been spent.
+/// Fraction of the full-period error budget that has been spent.
 ///
-/// `actual_downtime_minutes / budget_minutes`. A value at or above `1.0`
-/// means the budget is exhausted or overspent.
+/// `actual_downtime_minutes / budget_minutes`. A value of `0.05` means 5%
+/// of the full-period error budget has been consumed, and a value at or
+/// above `1.0` means the budget is exhausted or overspent.
+///
+/// **Important unit distinction:** this function returns the *full-period
+/// fraction spent*, not an observation-window burn-rate multiplier (as used
+/// in Google SRE Workbook multi-window SLO alerting). To convert a spent
+/// fraction observed over a shorter window into a burn-rate multiplier,
+/// multiply by `slo_period / observation_window` (for example, `0.05` of a
+/// 30-day / 720-hour budget spent in 1 hour is a `36×` burn multiplier).
 ///
 /// # Arguments
 ///
-/// * `actual_downtime_minutes` — actual downtime observed in the period, in
-///   minutes.
-/// * `budget_minutes` — the allowed downtime for the period, in minutes
-///   (typically from [`error_budget_minutes`]).
+/// * `actual_downtime_minutes` — actual downtime observed, in minutes.
+/// * `budget_minutes` — the allowed downtime for the full SLO period, in
+///   minutes (typically from [`error_budget_minutes`]).
 ///
 /// # Returns
 ///
-/// The burn rate as a proportion, or `None` if `budget_minutes` is zero.
+/// The fraction of the full-period error budget spent, or `None` if
+/// `budget_minutes` is zero.
 ///
 /// # Examples
 ///
 /// ```rust
-/// use software_engineering::error_budget::error_budget_burn_rate;
+/// use software_engineering::error_budget::{error_budget_burn_rate, error_budget_minutes};
+///
+/// let budget = error_budget_minutes(99.9, 30.0); // 43.2 minutes over 30 days (720h)
+/// let spent = error_budget_burn_rate(2.16, budget).unwrap();
+/// assert!((spent - 0.05).abs() < 1e-9);
+///
+/// // 5% of a 720-hour budget spent in a 1-hour observation window = 36× burn rate.
+/// let hourly_burn_multiplier = spent * (720.0 / 1.0);
+/// assert!((hourly_burn_multiplier - 36.0).abs() < 1e-9);
 ///
 /// assert_eq!(error_budget_burn_rate(21.6, 43.2), Some(0.5));
 /// assert_eq!(error_budget_burn_rate(1.0, 0.0), None);
@@ -190,5 +231,26 @@ mod tests {
     #[test]
     fn budget_exhaustion_is_none_for_zero_budget() {
         assert_eq!(is_error_budget_exhausted(1.0, 0.0), None);
+    }
+
+    // Google SRE Workbook distinction: 2.16 minutes of downtime against a
+    // 43.2-minute 30-day (720h) budget is 0.05 (5% spent), which in a 1-hour
+    // observation window corresponds to a 36x burn-rate multiplier.
+    #[test]
+    fn spent_fraction_scales_to_thirty_six_x_hourly_burn_multiplier() {
+        let budget = error_budget_minutes(99.9, 30.0);
+        let spent_fraction = error_budget_burn_rate(2.16, budget).unwrap();
+        assert!((spent_fraction - 0.05).abs() < 1e-9);
+        let hourly_burn_multiplier = spent_fraction * ((30.0 * 24.0) / 1.0);
+        assert!((hourly_burn_multiplier - 36.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn budget_exhaustion_boundary_at_exact_budget_and_zero_downtime() {
+        assert_eq!(is_error_budget_exhausted(43.2, 43.2), Some(true));
+        assert_eq!(is_error_budget_exhausted(0.0, 43.2), Some(false));
+        let zero_spent = error_budget_burn_rate(0.0, 43.2).unwrap();
+        assert!((zero_spent - 0.0).abs() < 1e-9);
+        assert!((error_budget_minutes(100.0, 30.0) - 0.0).abs() < 1e-9);
     }
 }

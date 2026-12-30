@@ -12,6 +12,8 @@ echo "==> structure"
 bin/check-structure
 echo "==> specs"
 bin/check-specs
+echo "==> package & metadata"
+bin/check-package
 echo "==> cargo check"
 cargo check --all-targets --all-features
 echo "==> cargo clippy"

@@ -71,7 +71,7 @@
 //!
 //! - Chapter 7.2, Measuring AI-assisted software development.
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/07-02-measuring-ai-assisted-software-development.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/07-02-measuring-ai-assisted-software-development.md
 
 /// Net cycle-time change: the percentage change in full cycle time
 /// (generation plus review plus correction), positive meaning faster.

@@ -2,7 +2,7 @@
 
 Rust module: [`src/performance_metrics.rs`](../src/performance_metrics.rs)
 
-Source chapter: `software-engineering-metrics/locales/en-001/chapters/03-03-performance-metrics-and-outcome-proxies.md`
+Source chapter: `software-engineering-metrics/locales/en-001/topics/03-03-performance-metrics-and-outcome-proxies.md`
 
 ## Formula
 
@@ -23,7 +23,9 @@ Sufficient converging evidence = converging signal count >= 2
 pub fn converging_signal_count(signals: &[bool]) -> usize
 ```
 
-The number of independent signals, out of those checked, that indicate
+The number of independent signals, out of those checked, that indicate positive performance.
+
+Returns: The count of `true` signals.
 
 ### `has_sufficient_converging_evidence`
 
@@ -31,7 +33,9 @@ The number of independent signals, out of those checked, that indicate
 pub fn has_sufficient_converging_evidence(signals: &[bool]) -> bool
 ```
 
-Whether enough independent signals converge to trust a performance
+Whether enough independent signals converge to trust a performance conclusion, per the chapter's "no single one is reliable alone" principle.
+
+Returns: `true` if two or more signals are positive.
 
 ## Sources
 
@@ -39,4 +43,4 @@ Whether enough independent signals converge to trust a performance
 - Forsgren, Storey, Maddila, Zimmermann, Houck, and Butler, "The SPACE of
   Developer Productivity," *ACM Queue* (2021).
 
-Topic doc: software-engineering-metrics/locales/en-001/chapters/03-03-performance-metrics-and-outcome-proxies.md
+Topic doc: software-engineering-metrics/locales/en-001/topics/03-03-performance-metrics-and-outcome-proxies.md

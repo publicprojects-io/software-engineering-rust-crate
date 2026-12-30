@@ -78,7 +78,7 @@
 //! - Forsgren, Storey, Maddila, Zimmermann, Houck, and Butler, "The SPACE of
 //!   Developer Productivity," *ACM Queue* (2021).
 //!
-//! Topic doc: software-engineering-metrics/locales/en-001/chapters/03-03-performance-metrics-and-outcome-proxies.md
+//! Topic doc: software-engineering-metrics/locales/en-001/topics/03-03-performance-metrics-and-outcome-proxies.md
 
 /// The number of independent signals, out of those checked, that indicate
 /// positive performance.
