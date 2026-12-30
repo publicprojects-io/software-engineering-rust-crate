@@ -7,8 +7,6 @@
   "ignores": [
     ".claude/**",
     "AGENTS.md",
-    "docs/audits/benchmarks/**",
-    "docs/audits/mistral-medium-3-5-high/**",
     "fuzz/target/**",
     "mutants.out*/**",
     "target/**"

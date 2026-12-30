@@ -75,7 +75,7 @@ needs the user's approval.
 
 ## Release
 
-Current version 1.1.2; `CHANGELOG.md` follows Keep a Changelog and semver
+Current version 1.2.0; `CHANGELOG.md` follows Keep a Changelog and semver
 (`STABILITY.md`: additive in minor, deprecate before removal). Bump `Cargo.toml`
 and `Cargo.lock`, add the changelog section, align `CITATION.cff` and the README
 install line, run `make ci`, `make test-coverage`, MSRV. A `vX.Y.Z` tag triggers

@@ -28,3 +28,24 @@ attestation for the packaged crate. Verify a downloaded crate with:
 gh attestation verify software-engineering-<version>.crate \
   --repo publicprojects-io/software-engineering-rust-crate
 ```
+
+## Cryptographic inventory
+
+Per [`spec/post-quantum-cryptography/index.md`](spec/post-quantum-cryptography/index.md),
+`software-engineering` is a pure calculation library with no TLS, HTTP, SSH,
+database, networking, or cryptographic primitives in its source code or runtime
+dependency graph. Its sole direct runtime dependency is `rusty-money` (which
+brings `rust_decimal`, `num-traits`, and `arrayvec` at runtime).
+
+- **In-crate cryptographic surface:** None. No key exchange, encryption,
+  signing, hashing, or certificate handling is performed by this crate.
+- **Policy enforcement:** `deny.toml` bans `ring` explicitly, and
+  `bin/check-structure` (run in `bin/ci` and `release.yml`) inspects
+  `cargo tree --edges normal --prefix none` so adding an unexpected
+  cryptographic runtime dependency fails CI (Rule 11).
+- **Out-of-scope / downstream surfaces:** Transport security, storage
+  encryption, and key management belong to the deploying application and
+  environment. Release provenance attestations and package hosting rely on
+  GitHub and `crates.io`. In accordance with Rule 12 of
+  `spec/post-quantum-cryptography/index.md`, this document makes no unverified
+  claims about downstream or platform post-quantum properties.

@@ -4,7 +4,7 @@
 
 ```toml
 [dependencies]
-software-engineering = "1.1"
+software-engineering = "1.2"
 ```
 
 ## Calculate one metric

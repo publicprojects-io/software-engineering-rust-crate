@@ -26,3 +26,13 @@ for actual in "${tmp_dir}/sources" "${tmp_dir}/specs"; do
 done
 
 echo "structure check passed: $(wc -l < "${tmp_dir}/modules") modules"
+
+# Rule 11 of spec/post-quantum-cryptography/index.md ("An inventory that cannot go stale"):
+# fail if an unexpected cryptographic crate enters the normal runtime dependency tree.
+cargo tree --edges normal --prefix none > "${tmp_dir}/runtime-tree"
+if grep -E '^(ring|rustls|openssl|openssl-sys|native-tls|ml-kem|ml-dsa|oqs|libcrux(-[a-z0-9_-]+)?) ' "${tmp_dir}/runtime-tree" > "${tmp_dir}/unexpected-crypto"; then
+    echo "unexpected cryptographic runtime dependency found (update SECURITY.md inventory per spec/post-quantum-cryptography/index.md):" >&2
+    cat "${tmp_dir}/unexpected-crypto" >&2
+    exit 1
+fi
+echo "cryptographic inventory check passed: no unexpected runtime cryptographic crates"

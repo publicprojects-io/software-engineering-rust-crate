@@ -4,6 +4,9 @@ unmaintained = "workspace"
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+deny = [
+    { crate = "ring", reason = "See spec/post-quantum-cryptography/index.md: ring has no post-quantum key exchange and is disallowed in the dependency graph." },
+]
 
 [licenses]
 confidence-threshold = 0.8

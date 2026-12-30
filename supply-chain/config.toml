@@ -11,6 +11,11 @@ audit-as-crates-io = false
 version = "1.1.5"
 criteria = "safe-to-run"
 
+[[exemptions.alloca]]
+version = "0.4.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added by criterion 0.8.2; explicitly exempted under project baseline policy pending full audit."
+
 [[exemptions.anes]]
 version = "0.1.6"
 criteria = "safe-to-run"
@@ -26,8 +31,9 @@ criteria = "safe-to-deploy"
 notes = "Patch update of transitive runtime dependency (rust_decimal -> arrayvec) in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.autocfg]]
-version = "1.5.1"
+version = "1.5.2"
 criteria = "safe-to-deploy"
+notes = "Build-dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.bit-set]]
 version = "0.11.1"
@@ -42,12 +48,14 @@ version = "2.13.2"
 criteria = "safe-to-run"
 
 [[exemptions.borsh]]
-version = "1.8.1"
+version = "1.9.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.borsh-derive]]
-version = "1.8.1"
+version = "1.9.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.bumpalo]]
 version = "3.20.4"
@@ -61,6 +69,11 @@ notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly e
 [[exemptions.cast]]
 version = "0.3.0"
 criteria = "safe-to-run"
+
+[[exemptions.cc]]
+version = "1.16.0"
+criteria = "safe-to-run"
+notes = "Dev-only build dependency added by criterion 0.8.2 (via alloca); explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.cfg-if]]
 version = "1.0.5"
@@ -105,16 +118,19 @@ version = "1.0.0"
 criteria = "safe-to-run"
 
 [[exemptions.cpufeatures]]
-version = "0.3.1"
+version = "0.3.2"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.criterion]]
-version = "0.7.0"
+version = "0.8.2"
 criteria = "safe-to-run"
+notes = "Dev-only benchmark dependency upgraded from 0.7.0 to 0.8.2; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.criterion-plot]]
-version = "0.6.0"
+version = "0.8.2"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency upgraded with criterion 0.8.2; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.crossbeam-deque]]
 version = "0.8.8"
@@ -148,6 +164,11 @@ criteria = "safe-to-run"
 version = "2.5.0"
 criteria = "safe-to-run"
 
+[[exemptions.find-msvc-tools]]
+version = "0.1.18"
+criteria = "safe-to-run"
+notes = "Dev-only build dependency added by criterion 0.8.2 (via cc); explicitly exempted under project baseline policy pending full audit."
+
 [[exemptions.fnv]]
 version = "1.0.7"
 criteria = "safe-to-run"
@@ -165,8 +186,9 @@ version = "0.3.34"
 criteria = "safe-to-run"
 
 [[exemptions.getrandom]]
-version = "0.4.3"
+version = "0.4.4"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.half]]
 version = "2.7.1"
@@ -178,8 +200,9 @@ criteria = "safe-to-run"
 notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.indexmap]]
-version = "2.14.2"
+version = "2.15.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.itertools]]
 version = "0.13.0"
@@ -190,12 +213,14 @@ version = "1.0.19"
 criteria = "safe-to-run"
 
 [[exemptions.js-sys]]
-version = "0.3.107"
+version = "0.3.108"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.libc]]
-version = "0.2.191"
+version = "0.2.192"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.linux-raw-sys]]
 version = "0.12.1"
@@ -217,6 +242,11 @@ criteria = "safe-to-run"
 [[exemptions.oorandom]]
 version = "11.1.5"
 criteria = "safe-to-run"
+
+[[exemptions.page_size]]
+version = "0.6.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added by criterion 0.8.2; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.pin-project-lite]]
 version = "0.2.19"
@@ -240,8 +270,9 @@ version = "3.5.0"
 criteria = "safe-to-run"
 
 [[exemptions.proc-macro2]]
-version = "1.0.107"
+version = "1.0.113"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.proptest]]
 version = "1.12.0"
@@ -256,12 +287,14 @@ version = "1.0.47"
 criteria = "safe-to-run"
 
 [[exemptions.r-efi]]
-version = "6.0.0"
+version = "7.2.0"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.rand]]
-version = "0.10.4"
+version = "0.10.5"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.rand_core]]
 version = "0.10.1"
@@ -299,8 +332,9 @@ version = "1.43.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rustix]]
-version = "1.1.6"
+version = "1.1.7"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.rustversion]]
 version = "1.0.23"
@@ -319,21 +353,29 @@ version = "1.0.6"
 criteria = "safe-to-run"
 
 [[exemptions.serde]]
-version = "1.0.229"
-criteria = "safe-to-run"
-
-[[exemptions.serde_core]]
-version = "1.0.229"
-criteria = "safe-to-run"
-
-[[exemptions.serde_derive]]
-version = "1.0.229"
-criteria = "safe-to-run"
-
-[[exemptions.serde_json]]
-version = "1.0.156"
+version = "1.0.230"
 criteria = "safe-to-run"
 notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.serde_core]]
+version = "1.0.230"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.serde_derive]]
+version = "1.0.230"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.serde_json]]
+version = "1.0.157"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.shlex]]
+version = "2.0.1"
+criteria = "safe-to-run"
+notes = "Dev-only build dependency added by criterion 0.8.2 (via cc); explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.slab]]
 version = "0.4.12"
@@ -344,8 +386,9 @@ version = "2.0.119"
 criteria = "safe-to-run"
 
 [[exemptions.syn]]
-version = "3.0.10"
+version = "3.0.12"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.tempfile]]
 version = "3.27.0"
@@ -355,12 +398,17 @@ criteria = "safe-to-run"
 version = "1.2.1"
 criteria = "safe-to-run"
 
+[[exemptions.tokio]]
+version = "1.55.1"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
 [[exemptions.toml_datetime]]
 version = "1.1.3+spec-1.1.0"
 criteria = "safe-to-run"
 
 [[exemptions.toml_edit]]
-version = "0.25.21+spec-1.1.0"
+version = "0.25.22+spec-1.1.0"
 criteria = "safe-to-run"
 notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
@@ -387,36 +435,66 @@ criteria = "safe-to-run"
 notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.wasm-bindgen]]
-version = "0.2.130"
+version = "0.2.131"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.wasm-bindgen-macro]]
-version = "0.2.130"
+version = "0.2.131"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.wasm-bindgen-macro-support]]
-version = "0.2.130"
+version = "0.2.131"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.wasm-bindgen-shared]]
-version = "0.2.130"
+version = "0.2.131"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.web-sys]]
-version = "0.3.107"
+version = "0.3.108"
 criteria = "safe-to-run"
+notes = "Dev-only transitive dependency patch update in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.winapi]]
+version = "0.3.9"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added by criterion 0.8.2 (via page_size); explicitly exempted under project baseline policy pending full audit."
+
+[[exemptions.winapi-i686-pc-windows-gnu]]
+version = "0.4.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added by criterion 0.8.2 (via winapi); explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.winapi-util]]
 version = "0.1.11"
 criteria = "safe-to-run"
 
+[[exemptions.winapi-x86_64-pc-windows-gnu]]
+version = "0.4.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added by criterion 0.8.2 (via winapi); explicitly exempted under project baseline policy pending full audit."
+
 [[exemptions.windows-link]]
 version = "0.2.1"
 criteria = "safe-to-run"
 
+[[exemptions.windows-link]]
+version = "0.101.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
+
 [[exemptions.windows-sys]]
 version = "0.61.2"
 criteria = "safe-to-run"
+
+[[exemptions.windows-sys]]
+version = "0.101.0"
+criteria = "safe-to-run"
+notes = "Dev-only transitive dependency added in Cargo.lock; explicitly exempted under project baseline policy pending full audit."
 
 [[exemptions.winnow]]
 version = "1.0.5"

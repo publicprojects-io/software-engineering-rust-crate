@@ -25,7 +25,7 @@ VALID_CFF_SPDX = {
     "GPL-2.0-only",
     "GPL-3.0-only",
     "OGL-UK-3.0",
-    "CC-BY-NC-SA-4.0",
+    "CC-BY-SA-4.0",
 }
 
 ORCID_RE = re.compile(r"^https://orcid\.org/\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$")

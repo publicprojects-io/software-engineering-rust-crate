@@ -6,7 +6,7 @@ Versioning.
 
 ## [Unreleased]
 
-## [1.1.2] - 2026-12-30
+## [1.2.0] - 2026-12-30
 
 ### Added
 
@@ -20,14 +20,24 @@ Versioning.
 - Size-parameterized Criterion benchmarks for
   `documentation_and_knowledge_metrics::bus_factor` and expanded boundary,
   overflow, and property-based tests.
+- Post-quantum cryptography inventory and dependency controls per
+  `spec/post-quantum-cryptography/index.md`: cryptographic inventory in
+  `SECURITY.md`, explicit `ring` ban in `deny.toml`, and runtime dependency
+  guard in `bin/check-structure`.
+- Consolidated prioritized `tasks.md` backlog replacing historical
+  `docs/audits/` reports.
 
 ### Changed
 
 - Upgraded the pinned Rust toolchain to 1.101.0 and raised the MSRV to Rust
   1.99 (N-2).
+- Updated the Creative Commons license alternative to `CC-BY-SA-4.0` across
+  `Cargo.toml`, `LICENSE.md`, `LICENSES/`, `spec/licenses/index.md`,
+  `CITATION.cff`, `README.md`, `llms.txt`, and `llms.json`.
 - Shipped `LICENSES/**/*`, `CITATION.cff`, `AGENTS.md`, `llms.txt`, and
-  `llms.json` in the crate archive while excluding nested historical audit
-  READMEs.
+  `llms.json` in the crate archive while excluding historical audit docs.
+- Upgraded `criterion` dev-dependency to `0.8` and refreshed pinned GitHub
+  Actions workflow SHAs.
 - Clarified `error_budget::error_budget_burn_rate` full-period consumption vs.
   windowed burn-rate multipliers, defined disjoint stage attribution in
   `cycle_time`, documented the four-metric Chapter 2.10 scope in
@@ -82,8 +92,8 @@ Versioning.
 
 - Initial stable release with 29 specification-driven metrics modules.
 
-[Unreleased]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.1.2...HEAD
-[1.1.2]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.1.1...v1.1.2
+[Unreleased]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/publicprojects-io/software-engineering-rust-crate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/publicprojects-io/software-engineering-rust-crate/releases/tag/v1.0.0
